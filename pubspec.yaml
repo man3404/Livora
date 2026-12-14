@@ -38,7 +38,7 @@ dependencies:
   # بديل open_file بدون صلاحية REQUEST_INSTALL_PACKAGES (يرفضها Google Play)
   open_filex: ^4.5.0
 
-  intl: ^0.19.0
+  intl: any
 
   hijri: ^3.0.0
 

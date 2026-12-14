@@ -27,7 +27,7 @@ jobs:
           cache: true
 
       - name: Create web folder if missing
-        run: '[ -d web ] || flutter create . --platforms=web --project-name talent_scout'
+        run: '[ -d web ] || flutter create . --platforms=web'
 
       - run: flutter pub get
 
