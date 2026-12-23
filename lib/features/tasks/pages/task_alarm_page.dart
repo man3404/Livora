@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
@@ -8,6 +8,7 @@ import 'package:my_smart_app/core/utils/formatters.dart';
 import 'package:my_smart_app/features/tasks/data/task_models.dart';
 import 'package:my_smart_app/features/tasks/data/tasks_repository.dart';
 import 'package:my_smart_app/features/tasks/services/task_alarm_service.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  نافذة المنبّه — تظهر عند رنين منبّه مهمة
@@ -133,7 +134,7 @@ class _TaskAlarmPageState extends State<TaskAlarmPage>
     return PopScope(
       canPop: false, // لازم تختار: تم / تأجيل / إيقاف
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: Scaffold(
           body: Container(
             width: double.infinity,

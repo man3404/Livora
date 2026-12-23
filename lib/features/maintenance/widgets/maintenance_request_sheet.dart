@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/core/widgets/form_kit.dart';
 import 'package:my_smart_app/core/widgets/property_picker.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// نافذة "طلب صيانة" داخل المحادثة — ترجع الطلب أو null عند الإلغاء
 Future<MaintenanceRequest?> showMaintenanceRequestSheet(
@@ -59,7 +60,7 @@ class _RequestSheetState extends State<_RequestSheet> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Padding(
         padding:
             EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),

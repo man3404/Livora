@@ -1,9 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:local_auth/local_auth.dart';
 
 import 'package:my_smart_app/core/services/biometric_login.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// قفل التطبيق بالبصمة.
 /// تُعرض داخل AuthChecker ولا تستبدله؛ عند النجاح تستدعي [onUnlocked]
@@ -46,7 +47,7 @@ class _BiometricPageState extends State<BiometricPage> {
       }
 
       final ok = await _auth.authenticate(
-        localizedReason: 'تحقق من هويتك لفتح Livora',
+        localizedReason: tr('تحقق من هويتك لفتح Livora'),
         options: const AuthenticationOptions(
           // يسمح برمز الجهاز إذا تعذرت البصمة بدل أن يُحبس المستخدم
           biometricOnly: false,

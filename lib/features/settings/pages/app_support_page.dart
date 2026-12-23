@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class AppSupportPage extends StatelessWidget {
   const AppSupportPage({super.key});

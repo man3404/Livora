@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/contact_launcher.dart';
@@ -9,6 +9,7 @@ import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_repository.dart';
 import 'package:my_smart_app/features/maintenance/widgets/maintenance_request_sheet.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  محادثة بين العميل وصاحب المهنة
@@ -89,7 +90,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: StreamBuilder<Conversation?>(
         stream: _conv,
         builder: (context, convSnap) {
@@ -134,12 +135,12 @@ class _ChatPageState extends State<ChatPage> {
               actions: [
                 if (phone.isNotEmpty) ...[
                   IconButton(
-                    tooltip: 'اتصال',
+                    tooltip: tr('اتصال'),
                     icon: const Icon(Icons.call_rounded),
                     onPressed: () => ContactLauncher.call(phone),
                   ),
                   IconButton(
-                    tooltip: 'واتساب',
+                    tooltip: tr('واتساب'),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     onPressed: () => ContactLauncher.whatsApp(phone),
                   ),
@@ -266,7 +267,7 @@ class _ChatPageState extends State<ChatPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 IconButton(
-                  tooltip: 'طلب صيانة',
+                  tooltip: tr('طلب صيانة'),
                   onPressed: () => _sendRequest(c),
                   icon: const Icon(Icons.home_repair_service_rounded,
                       color: AppColors.goldPrimary),
@@ -279,7 +280,7 @@ class _ChatPageState extends State<ChatPage> {
                     maxLines: 5,
                     textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
-                      hintText: 'اكتب رسالة...',
+                      hintText: tr('اكتب رسالة...'),
                       fillColor: AppColors.surfaceGray,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
@@ -306,7 +307,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: IconButton.filled(
                     style: IconButton.styleFrom(
                         backgroundColor: AppColors.navyDark),
-                    tooltip: 'إرسال',
+                    tooltip: tr('إرسال'),
                     onPressed: _sending ? null : () => _sendText(c),
                     icon: _sending
                         ? const SizedBox(

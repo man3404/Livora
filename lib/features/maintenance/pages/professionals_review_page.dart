@@ -1,12 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/contact_launcher.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/widgets/professional_widgets.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  مراجعة أصحاب المهن (للمدير فقط: users/{uid}.role == 'admin')
@@ -69,14 +70,14 @@ class _ProfessionalsReviewPageState extends State<ProfessionalsReviewPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: DefaultTabController(
         length: 2,
         child: Scaffold(
           backgroundColor: AppColors.whiteBg,
           appBar: AppBar(
             title: const Text('مراجعة أصحاب المهن'),
-            bottom: const TabBar(
+            bottom: TabBar(
               indicatorColor: AppColors.goldPrimary,
               indicatorWeight: 3,
               labelColor: AppColors.goldAccent,
@@ -86,8 +87,8 @@ class _ProfessionalsReviewPageState extends State<ProfessionalsReviewPage> {
                   fontWeight: FontWeight.w800,
                   fontSize: 14),
               tabs: [
-                Tab(text: 'قيد المراجعة'),
-                Tab(text: 'المعتمدون'),
+                Tab(text: tr('قيد المراجعة')),
+                Tab(text: tr('المعتمدون')),
               ],
             ),
           ),

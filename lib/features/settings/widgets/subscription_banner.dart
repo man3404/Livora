@@ -1,10 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:my_smart_app/features/settings/pages/app_support_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// شريط تنبيه بقرب انتهاء الاشتراك يظهر أعلى الصفحة الرئيسية
 /// - يظهر قبل 30 يوماً من الانتهاء
@@ -63,7 +64,7 @@ class _SubscriptionBannerState extends State<SubscriptionBanner> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: AlertDialog(
           icon: const Icon(Icons.warning_amber_rounded,
               color: Colors.redAccent, size: 48),
@@ -214,7 +215,7 @@ class _SubscriptionBannerState extends State<SubscriptionBanner> {
                       ),
                       if (!critical)
                         IconButton(
-                          tooltip: 'إخفاء لليوم',
+                          tooltip: tr('إخفاء لليوم'),
                           onPressed: _dismiss,
                           icon: const Icon(Icons.close_rounded,
                               size: 20, color: Color(0xFF999999)),

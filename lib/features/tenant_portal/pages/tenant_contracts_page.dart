@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/portal_ui.dart';
 import 'package:my_smart_app/features/tenant_portal/pages/tenant_home_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// قائمة عقود المستأجر (عند وجود أكثر من عقد لنفس الجوال)
 class TenantContractsPage extends StatelessWidget {
@@ -19,7 +20,7 @@ class TenantContractsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(title: const Text('قسم العقود')),

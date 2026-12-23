@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/services/portal_session.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
@@ -7,6 +7,7 @@ import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/core/widgets/form_kit.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_repository.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// تسجيل / تعديل الملف التعريفي لصاحب المهنة
 /// يُحفظ بحالة "قيد المراجعة" (isApproved = false) حتى تعتمده الإدارة

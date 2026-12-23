@@ -1,8 +1,9 @@
 import 'package:my_smart_app/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ألوان الصفحة — مربوطة بـ AppColors حتى يبقى التطبيق موحّداً
 class _C {
@@ -163,21 +164,21 @@ class _AddPropertyPageState extends State<AddPropertyPage>
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType,
-        textAlign: TextAlign.right,
-        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.start,
+        textDirection: appTextDirection,
         style: const TextStyle(
           color: _C.textDark,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
-        validator: (v) {
+        validator: trv((v) {
           if (v == null || v.trim().isEmpty) {
             return "هذا الحقل مطلوب";
           }
           return null;
-        },
+        }),
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: tr(hint),
           hintStyle: const TextStyle(
             color: _C.textHint,
             fontSize: 14,
@@ -236,7 +237,7 @@ class _AddPropertyPageState extends State<AddPropertyPage>
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: DropdownButtonFormField<String>(
           value: _propertyType,
           isExpanded: true,
@@ -268,7 +269,7 @@ class _AddPropertyPageState extends State<AddPropertyPage>
               )
               .toList(),
           onChanged: (v) => setState(() => _propertyType = v),
-          validator: (v) => v == null ? "اختر نوع العقار" : null,
+          validator: trv((v) => v == null ? "اختر نوع العقار" : null),
           decoration: InputDecoration(
             prefixIcon: const Icon(
               Icons.category_outlined,

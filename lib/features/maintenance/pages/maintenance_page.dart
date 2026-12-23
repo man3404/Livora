@@ -1,6 +1,6 @@
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
@@ -12,6 +12,7 @@ import 'package:my_smart_app/features/maintenance/pages/my_contacts_page.dart';
 import 'package:my_smart_app/features/maintenance/pages/professional_detail_page.dart';
 import 'package:my_smart_app/features/maintenance/pages/professionals_review_page.dart';
 import 'package:my_smart_app/features/maintenance/widgets/professional_widgets.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  قسم الصيانة — كروت تعريفية بأصحاب المهن
@@ -73,14 +74,14 @@ class _MaintenancePageState extends State<MaintenancePage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: DefaultTabController(
         length: 2,
         child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(
           title: const Text('الصيانة'),
-          bottom: const TabBar(
+          bottom: TabBar(
             indicatorColor: AppColors.goldPrimary,
             indicatorWeight: 3,
             labelColor: AppColors.goldAccent,
@@ -88,8 +89,8 @@ class _MaintenancePageState extends State<MaintenancePage> {
             labelStyle: TextStyle(
                 fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 14),
             tabs: [
-              Tab(icon: Icon(Icons.storefront_rounded), text: 'دليل أصحاب المهن'),
-              Tab(icon: Icon(Icons.contact_phone_rounded), text: 'جهاتي'),
+              Tab(icon: Icon(Icons.storefront_rounded), text: tr('دليل أصحاب المهن')),
+              Tab(icon: Icon(Icons.contact_phone_rounded), text: tr('جهاتي')),
             ],
           ),
           actions: [
@@ -97,7 +98,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
               stream: _isAdmin,
               builder: (context, s) => s.data == true
                   ? IconButton(
-                      tooltip: 'مراجعة أصحاب المهن',
+                      tooltip: tr('مراجعة أصحاب المهن'),
                       icon: const Icon(Icons.admin_panel_settings_rounded),
                       onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
@@ -111,7 +112,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
               builder: (context, s) => BadgeIconButton(
                 icon: Icons.forum_rounded,
                 count: s.data ?? 0,
-                tooltip: 'رسائلي',
+                tooltip: tr('رسائلي'),
                 onPressed: _openConversations,
               ),
             ),
@@ -167,7 +168,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
                             controller: _search,
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
-                              hintText: 'ابحث بالاسم أو المدينة أو الخدمة',
+                              hintText: tr('ابحث بالاسم أو المدينة أو الخدمة'),
                               prefixIcon: const Icon(Icons.search_rounded),
                               contentPadding:
                                   const EdgeInsets.symmetric(vertical: 12),

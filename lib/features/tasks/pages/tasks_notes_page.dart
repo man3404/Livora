@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/formatters.dart';
@@ -7,6 +7,7 @@ import 'package:my_smart_app/features/tasks/data/task_models.dart';
 import 'package:my_smart_app/features/tasks/data/tasks_repository.dart';
 import 'package:my_smart_app/features/tasks/pages/note_editor_page.dart';
 import 'package:my_smart_app/features/tasks/widgets/task_editor_sheet.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 enum _TaskFilter {
   open('المفتوحة'),
@@ -68,7 +69,7 @@ class _TasksNotesPageState extends State<TasksNotesPage>
   Widget build(BuildContext context) {
     final onTasks = _tabs.index == 0;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(
@@ -81,9 +82,9 @@ class _TasksNotesPageState extends State<TasksNotesPage>
             unselectedLabelColor: Colors.white70,
             labelStyle: const TextStyle(
                 fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 14),
-            tabs: const [
-              Tab(icon: Icon(Icons.task_alt_rounded), text: 'المهام'),
-              Tab(icon: Icon(Icons.sticky_note_2_rounded), text: 'الملاحظات'),
+            tabs: [
+              Tab(icon: Icon(Icons.task_alt_rounded), text: tr('المهام')),
+              Tab(icon: Icon(Icons.sticky_note_2_rounded), text: tr('الملاحظات')),
             ],
           ),
         ),
@@ -270,8 +271,8 @@ class _TasksNotesPageState extends State<TasksNotesPage>
                   TextField(
                     controller: _noteSearch,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث في الملاحظات',
+                    decoration: InputDecoration(
+                      hintText: tr('ابحث في الملاحظات'),
                       prefixIcon: Icon(Icons.search_rounded),
                       contentPadding: EdgeInsets.symmetric(vertical: 12),
                     ),
@@ -442,7 +443,7 @@ class _TaskTile extends StatelessWidget {
                 ? const SizedBox.shrink() // سجل إنجاز — لا يُعاد فتحه
                 : t.isDone
                 ? IconButton(
-                    tooltip: 'إعادة فتح',
+                    tooltip: tr('إعادة فتح'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () =>
                         TasksRepository.setDone(t.id, false, task: t),
@@ -566,7 +567,7 @@ class _DoneButton extends StatelessWidget {
   Widget build(BuildContext context) {
     const green = Color(0xFF16A34A);
     return Tooltip(
-      message: 'تم الإنجاز',
+      message: tr('تم الإنجاز'),
       child: Material(
         color: green.withValues(alpha: 0.10),
         shape: const StadiumBorder(

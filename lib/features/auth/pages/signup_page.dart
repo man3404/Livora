@@ -1,12 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/services/phone_index.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/phone_utils.dart';
 import 'package:my_smart_app/core/widgets/portal_ui.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  إنشاء حساب مالك / مكتب — اشتراك تجريبي 3 أشهر
@@ -124,7 +125,7 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Widget _eye(bool obscure, VoidCallback onTap) => IconButton(
-        tooltip: obscure ? 'إظهار' : 'إخفاء',
+        tooltip: tr(obscure ? 'إظهار' : 'إخفاء'),
         icon: Icon(
           obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
           color: AppColors.textHint,

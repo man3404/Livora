@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/contract_dates.dart';
@@ -9,6 +9,7 @@ import 'package:my_smart_app/core/widgets/property_picker.dart';
 import 'package:my_smart_app/features/tasks/data/task_models.dart';
 import 'package:my_smart_app/features/tasks/data/tasks_repository.dart';
 import 'package:my_smart_app/features/tasks/services/task_alarm_service.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// نافذة سفلية لإضافة/تعديل مهمة
 Future<void> showTaskEditor(BuildContext context, {TaskItem? task}) {
@@ -81,9 +82,9 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
       initialDate: _due ?? today,
       firstDate: DateTime(today.year - 1),
       lastDate: DateTime(today.year + 5),
-      helpText: 'موعد المهمة',
-      confirmText: 'اختيار',
-      cancelText: 'إلغاء',
+      helpText: tr('موعد المهمة'),
+      confirmText: tr('اختيار'),
+      cancelText: tr('إلغاء'),
     );
     if (picked != null) setState(() => _due = picked);
   }
@@ -93,9 +94,9 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
     final picked = await showTimePicker(
       context: context,
       initialTime: _alarmTime ?? TimeOfDay(hour: (now.hour + 1) % 24, minute: 0),
-      helpText: 'وقت التنبيه',
-      confirmText: 'اختيار',
-      cancelText: 'إلغاء',
+      helpText: tr('وقت التنبيه'),
+      confirmText: tr('اختيار'),
+      cancelText: tr('إلغاء'),
     );
     if (picked == null) return;
     setState(() {
@@ -277,7 +278,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -448,7 +449,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
         a != null && a.year == b.year && a.month == b.month && a.day == b.day;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Padding(
         padding:
             EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -499,7 +500,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
                             ),
                             if (_isEdit)
                               IconButton(
-                                tooltip: 'حذف',
+                                tooltip: tr('حذف'),
                                 onPressed: _saving ? null : _delete,
                                 icon: const Icon(Icons.delete_outline_rounded,
                                     color: FormColors.red),

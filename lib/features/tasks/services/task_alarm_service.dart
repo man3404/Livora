@@ -5,7 +5,7 @@ import 'dart:ui' show DartPluginRegistrant;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,13 +15,16 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:my_smart_app/features/tasks/data/task_models.dart';
 import 'package:my_smart_app/firebase_options.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// أزرار المنبّه والتطبيق في الخلفية أو مغلق (يعمل في Isolate منفصل)
 @pragma('vm:entry-point')
 void taskAlarmBackgroundHandler(NotificationResponse response) {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
-  TaskAlarmService.handleResponse(response, background: true);
+  // لغة التطبيق المحفوظة حتى تُكتب الإشعارات المجدولة من الخلفية بنفس اللغة
+  AppLocale.load().whenComplete(
+      () => TaskAlarmService.handleResponse(response, background: true));
 }
 
 /// حالة صلاحيات المنبّه (لعرض تنبيه للمستخدم إذا كان شيء ناقص)
@@ -403,17 +406,17 @@ class TaskAlarmService {
           color: _accent,
           subText: subText,
           styleInformation: _boldStyle(bigText),
-          ticker: 'منبّه مهمة',
+          ticker: tr('منبّه مهمة'),
           actions: [
-            const AndroidNotificationAction(
+            AndroidNotificationAction(
               actionDone,
-              'تم الإنجاز',
+              tr('تم الإنجاز'),
               showsUserInterface: true,
               cancelNotification: true,
             ),
             AndroidNotificationAction(
               actionSnooze,
-              'تأجيل ${minutesLabel(_snooze)}',
+              trf('تأجيل {0}', [minutesLabel(_snooze)]),
               cancelNotification: true,
             ),
           ],
@@ -639,8 +642,8 @@ class TaskAlarmService {
   }) async {
     await _plugin.zonedSchedule(
       id,
-      title,
-      body,
+      tr(title),
+      tr(body),
       tz.TZDateTime.from(at, tz.local),
       details,
       androidScheduleMode: !exact

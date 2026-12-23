@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/services/portal_session.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
@@ -7,6 +7,7 @@ import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_repository.dart';
 import 'package:my_smart_app/features/maintenance/pages/chat_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// رسائلي — كل محادثات المستخدم (كعميل أو كصاحب مهنة)
 class ConversationsPage extends StatefulWidget {
@@ -25,7 +26,7 @@ class _ConversationsPageState extends State<ConversationsPage> {
   Widget build(BuildContext context) {
     final me = ChatRepository.uid;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(title: Text(widget.title)),

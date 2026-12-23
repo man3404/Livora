@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:my_smart_app/core/utils/contract_dates.dart';
 import 'package:my_smart_app/features/tasks/services/task_alarm_service.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -142,8 +143,8 @@ class NotificationService {
 
       await flutterLocalNotificationsPlugin.show(
         id,
-        title,
-        body,
+        tr(title),
+        tr(body),
         platformChannelSpecifics,
       );
     } catch (e) {

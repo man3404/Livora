@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:hijri/hijri_calendar.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/form_kit.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class EditContractPage extends StatefulWidget {
   final String contractId;
@@ -548,7 +549,7 @@ class _EditContractPageState extends State<EditContractPage> {
         initialDate: DateTime.now(),
         firstDate: DateTime(2000),
         lastDate: DateTime(2100),
-        locale: const Locale('ar', 'SA'),
+        locale: AppLocale.notifier.value,
       );
       if (picked != null) {
         _contractDateController.text = DateFormat('yyyy-MM-dd').format(picked);
@@ -571,7 +572,7 @@ class _EditContractPageState extends State<EditContractPage> {
         initialDate: DateTime.now(),
         firstDate: DateTime(2000),
         lastDate: DateTime(2100),
-        locale: const Locale('ar', 'SA'),
+        locale: AppLocale.notifier.value,
       );
       if (picked != null)
         setState(() {
@@ -857,7 +858,7 @@ class _EditContractPageState extends State<EditContractPage> {
         );
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: DropdownButtonFormField<String>(
         key: key,
         // قيمة قديمة غير موجودة في القائمة تُعرض فارغة بدل أن تسبب خطأ
@@ -882,11 +883,11 @@ class _EditContractPageState extends State<EditContractPage> {
         onChanged: (v) {
           if (v != null) onChanged(v);
         },
-        validator: requiredMessage == null
+        validator: trv(requiredMessage == null
             ? null
-            : (v) => v == null ? requiredMessage : null,
+            : (v) => v == null ? requiredMessage : null),
         decoration: InputDecoration(
-          labelText: label,
+          labelText: tr(label),
           labelStyle: const TextStyle(color: AppColors.textSub),
           prefixIcon: Icon(icon, color: AppColors.goldPrimary, size: 21),
           filled: true,
@@ -958,7 +959,7 @@ class _EditContractPageState extends State<EditContractPage> {
             label: 'قيمة الإيجار الإجمالية',
             icon: Icons.account_balance_wallet_outlined,
             keyboardType: TextInputType.number,
-            suffixText: 'ريال',
+            suffixText: tr('ريال'),
             validator: requiredValidator,
           ),
           const SizedBox(height: 12),
@@ -1068,7 +1069,7 @@ class _EditContractPageState extends State<EditContractPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: StatefulBuilder(
           builder: (ctx, setD) => AlertDialog(
             backgroundColor: AppColors.whiteCard,
@@ -1099,7 +1100,7 @@ class _EditContractPageState extends State<EditContractPage> {
                       maxLines: 5,
                       style: const TextStyle(color: AppColors.textDark),
                       decoration: InputDecoration(
-                        hintText: 'اكتب نص البند...',
+                        hintText: tr('اكتب نص البند...'),
                         hintStyle: const TextStyle(color: AppColors.textSub),
                         filled: true,
                         fillColor: FormColors.field,
@@ -1199,7 +1200,7 @@ class _EditContractPageState extends State<EditContractPage> {
         content: const Text('تم حذف البند'),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
-          label: 'تراجع',
+          label: tr('تراجع'),
           textColor: AppColors.goldAccent,
           onPressed: () => setState(() =>
               _noteItems.insert(index.clamp(0, _noteItems.length), removed)),
@@ -1260,7 +1261,7 @@ class _EditContractPageState extends State<EditContractPage> {
                         ),
                         IconButton(
                           visualDensity: VisualDensity.compact,
-                          tooltip: 'حذف',
+                          tooltip: tr('حذف'),
                           icon: const Icon(Icons.delete_outline,
                               color: FormColors.red, size: 20),
                           onPressed: () => _deleteNote(i),

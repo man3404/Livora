@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// صفحة سياسة الخصوصية
 /// غيّر البريد في آخر قسم إلى بريد الدعم الحقيقي
@@ -107,7 +108,7 @@ class PrivacyPolicyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(title: const Text('سياسة الخصوصية')),
@@ -190,7 +191,7 @@ class PrivacyPolicyPage extends StatelessWidget {
                         radius: 3, backgroundColor: AppColors.goldPrimary),
                   ),
                   Expanded(
-                    child: SelectableText(p,
+                    child: SelectableText(tr(p),
                         style: const TextStyle(
                             color: Color(0xFF444444), height: 1.7)),
                   ),

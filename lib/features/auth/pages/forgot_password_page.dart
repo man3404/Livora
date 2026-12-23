@@ -1,10 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/services/phone_index.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/phone_utils.dart';
 import 'package:my_smart_app/core/widgets/portal_ui.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// استعادة كلمة مرور المالك — رابط إعادة التعيين يصل للبريد
 /// (يقبل البريد أو رقم الجوال المرتبط بالحساب)
@@ -96,7 +97,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: AlertDialog(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,

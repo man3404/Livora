@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/navigation/app_destinations.dart';
 import 'package:my_smart_app/navigation/app_shell.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// صفحة "المزيد" — تُبنى تلقائياً من سجل الصفحات
 /// أي صفحة ليست primary تظهر هنا داخل مجموعتها
@@ -14,7 +15,7 @@ class MorePage extends StatelessWidget {
     final shell = AppShell.of(context);
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(
@@ -40,6 +41,8 @@ class MorePage extends StatelessWidget {
                 for (final group in NavGroup.values)
                   ..._section(context, group, columns, shell),
                 const SizedBox(height: 24),
+                const _LanguageTile(),
+                const SizedBox(height: 10),
                 _LogoutTile(onTap: shell.confirmLogout),
               ],
             );
@@ -164,6 +167,33 @@ class _SectionsTile extends StatelessWidget {
         trailing:
             const Icon(Icons.chevron_left_rounded, color: Colors.white60),
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// اختيار لغة التطبيق
+class _LanguageTile extends StatelessWidget {
+  const _LanguageTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.whiteCard,
+      borderRadius: BorderRadius.circular(14),
+      child: ListTile(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.borderGray),
+        ),
+        leading: const Icon(Icons.language_rounded, color: AppColors.navyDark),
+        title: const Text('اللغة',
+            style: TextStyle(
+                color: AppColors.textDark, fontWeight: FontWeight.w700)),
+        subtitle: Text(AppLocale.currentName),
+        trailing: const Icon(Icons.chevron_left_rounded,
+            color: AppColors.borderGray),
+        onTap: () => showLanguagePicker(context),
       ),
     );
   }

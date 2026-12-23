@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/features/home/pages/home_page.dart';
 import 'package:my_smart_app/navigation/app_destinations.dart';
 import 'package:my_smart_app/navigation/more_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 enum _LayoutSize { mobile, tablet, desktop }
 
@@ -245,7 +246,7 @@ class AppShellState extends State<AppShell> {
     }
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
@@ -323,17 +324,17 @@ class _BottomBar extends StatelessWidget {
             d.isAction
                 ? NavigationDestination(
                     icon: _ActionIcon(icon: d.icon),
-                    label: d.label,
+                    label: tr(d.label),
                   )
                 : NavigationDestination(
                     icon: Icon(d.icon),
                     selectedIcon: Icon(d.selectedIcon ?? d.icon),
-                    label: d.label,
+                    label: tr(d.label),
                   ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.grid_view_outlined),
             selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'المزيد',
+            label: tr('المزيد'),
           ),
         ],
       ),
@@ -406,7 +407,7 @@ class _Rail extends StatelessWidget {
         child: Column(
           children: [
             IconButton(
-              tooltip: 'الأقسام',
+              tooltip: tr('الأقسام'),
               onPressed: onSections,
               icon: const Icon(Icons.grid_view_rounded,
                   color: AppColors.goldAccent, size: 28),
@@ -414,7 +415,7 @@ class _Rail extends StatelessWidget {
             const SizedBox(height: 12),
             for (final a in action)
               Tooltip(
-                message: a.label,
+                message: tr(a.label),
                 child: FloatingActionButton.small(
                   heroTag: 'rail_${a.id}',
                   elevation: 0,
@@ -506,7 +507,7 @@ class _Sidebar extends StatelessWidget {
                       ),
                     ),
                   IconButton(
-                    tooltip: collapsed ? 'توسيع' : 'طي',
+                    tooltip: tr(collapsed ? 'توسيع' : 'طي'),
                     onPressed: onToggle,
                     icon: Icon(
                       collapsed
@@ -534,7 +535,7 @@ class _Sidebar extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
                 child: Tooltip(
-                  message: collapsed ? a.label : '',
+                  message: tr(collapsed ? a.label : ''),
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.goldPrimary,
@@ -572,6 +573,12 @@ class _Sidebar extends StatelessWidget {
 
             Divider(color: Colors.white.withValues(alpha: 0.14), height: 1),
             const SizedBox(height: 6),
+            _SidebarItem(
+              icon: Icons.language_rounded,
+              label: 'اللغة',
+              collapsed: collapsed,
+              onTap: () => showLanguagePicker(context),
+            ),
             _SidebarItem(
               icon: Icons.logout_rounded,
               label: 'تسجيل الخروج',
@@ -683,6 +690,6 @@ class _SidebarItem extends StatelessWidget {
       ),
     );
 
-    return collapsed ? Tooltip(message: label, child: tile) : tile;
+    return collapsed ? Tooltip(message: tr(label), child: tile) : tile;
   }
 }

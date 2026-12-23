@@ -5,13 +5,14 @@ import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:excel/excel.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 // للويب فقط
 import 'package:universal_html/html.dart' as html;
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class ContractsExcelExportPage extends StatefulWidget {
   const ContractsExcelExportPage({super.key});
@@ -56,21 +57,21 @@ class _ContractsExcelExportPageState extends State<ContractsExcelExportPage> {
 
       // رؤوس الجدول
       sheet.appendRow([
-        TextCellValue('رقم العقد'),
-        TextCellValue('اسم المستأجر'),
-        TextCellValue('الجوال'),
-        TextCellValue('نوع الإيجار'),
-        TextCellValue('مبلغ الإيجار'),
-        TextCellValue('تاريخ العقد'),
-        TextCellValue('تاريخ الانتهاء'),
-        TextCellValue('المدينة'),
-        TextCellValue('الحي'),
-        TextCellValue('العقار'),
-        TextCellValue('رقم الشقة'),
-        TextCellValue('الدور'),
-        TextCellValue('اسم المالك'),
-        TextCellValue('جوال المالك'),
-        TextCellValue('الحالة'),
+        TextCellValue(tr('رقم العقد')),
+        TextCellValue(tr('اسم المستأجر')),
+        TextCellValue(tr('الجوال')),
+        TextCellValue(tr('نوع الإيجار')),
+        TextCellValue(tr('مبلغ الإيجار')),
+        TextCellValue(tr('تاريخ العقد')),
+        TextCellValue(tr('تاريخ الانتهاء')),
+        TextCellValue(tr('المدينة')),
+        TextCellValue(tr('الحي')),
+        TextCellValue(tr('العقار')),
+        TextCellValue(tr('رقم الشقة')),
+        TextCellValue(tr('الدور')),
+        TextCellValue(tr('اسم المالك')),
+        TextCellValue(tr('جوال المالك')),
+        TextCellValue(tr('الحالة')),
       ]);
 
       for (final doc in contractsSnapshot.docs) {

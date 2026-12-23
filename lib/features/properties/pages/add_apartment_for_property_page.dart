@@ -1,9 +1,10 @@
 import 'package:my_smart_app/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ألوان الصفحة — مربوطة بـ AppColors حتى يبقى التطبيق موحّداً
 class _C {
@@ -203,21 +204,21 @@ class _AddApartmentForPropertyPageState
         inputFormatters: inputFormatters,
         textCapitalization: textCapitalization,
         autocorrect: false,
-        textAlign: TextAlign.right,
-        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.start,
+        textDirection: appTextDirection,
         style: const TextStyle(
           color: _C.textDark,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
-        validator: (v) {
+        validator: trv((v) {
           if (isRequired && (v == null || v.trim().isEmpty)) {
             return "هذا الحقل مطلوب";
           }
           return null;
-        },
+        }),
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: tr(hint),
           hintStyle: const TextStyle(
             color: _C.textHint,
             fontSize: 14,
@@ -466,7 +467,7 @@ class _AddApartmentForPropertyPageState
                                 color: _C.goldPrimary,
                               ),
                               decoration: InputDecoration(
-                                hintText: "نوع الشقة",
+                                hintText: tr("نوع الشقة"),
                                 hintStyle: const TextStyle(
                                   color: _C.textHint,
                                   fontSize: 14,
@@ -518,12 +519,12 @@ class _AddApartmentForPropertyPageState
                                   _selectedType = v;
                                 });
                               },
-                              validator: (v) {
+                              validator: trv((v) {
                                 if (v == null) {
                                   return "اختر نوع الشقة";
                                 }
                                 return null;
-                              },
+                              }),
                             ),
                           ),
 

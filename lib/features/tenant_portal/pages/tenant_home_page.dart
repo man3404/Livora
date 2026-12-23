@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/features/tenant_portal/pages/payments_page.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class TenantHomePage extends StatelessWidget {
   final Map<String, dynamic> tenantData;
@@ -19,7 +20,7 @@ class TenantHomePage extends StatelessWidget {
     final active = status == 'نشط';
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(

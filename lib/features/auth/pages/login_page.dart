@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:my_smart_app/core/services/biometric_login.dart';
@@ -14,6 +14,7 @@ import 'package:my_smart_app/core/widgets/portal_ui.dart';
 import 'package:my_smart_app/features/auth/pages/forgot_password_page.dart';
 import 'package:my_smart_app/features/auth/pages/signup_page.dart';
 import 'package:my_smart_app/main.dart' show AuthChecker;
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  تسجيل دخول المالك / المكتب — برقم الجوال أو البريد + كلمة المرور
@@ -236,7 +237,7 @@ class _LoginPageState extends State<LoginPage> {
                 onSubmitted: (_) => _isLoading ? null : _signIn(),
                 autofillHints: const [AutofillHints.password],
                 suffix: IconButton(
-                  tooltip: _obscurePassword ? 'إظهار' : 'إخفاء',
+                  tooltip: tr(_obscurePassword ? 'إظهار' : 'إخفاء'),
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
@@ -288,7 +289,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Widget _biometricButton() {
     return Tooltip(
-      message: 'الدخول بالبصمة',
+      message: tr('الدخول بالبصمة'),
       child: SizedBox(
         width: 56,
         height: 56,

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// الدخول بالبصمة بعد تسجيل الخروج.
 /// يحفظ بيانات آخر دخول ناجح في التخزين الآمن للجهاز
@@ -83,7 +84,7 @@ class BiometricLogin {
   static Future<(String, String)?> authenticate() async {
     if (kIsWeb) return null;
     final ok = await _auth.authenticate(
-      localizedReason: 'استخدم البصمة لتسجيل الدخول إلى Livora',
+      localizedReason: tr('استخدم البصمة لتسجيل الدخول إلى Livora'),
       options: const AuthenticationOptions(
         biometricOnly: false,
         stickyAuth: true,

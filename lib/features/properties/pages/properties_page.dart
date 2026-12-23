@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
@@ -13,6 +13,7 @@ import 'package:my_smart_app/features/properties/pages/add_property_page.dart';
 import 'package:my_smart_app/features/properties/pages/edit_property_page.dart';
 import 'package:my_smart_app/features/properties/pages/property_detail_page.dart';
 import 'package:my_smart_app/features/notifications/pages/notifications_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 // ─────────────────────────────────────────────
 //  PropertiesPage — قسم العقارات
@@ -366,7 +367,7 @@ class _PropertiesPageState extends State<PropertiesPage>
         ));
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       // من البيانات المشتركة في الذاكرة (بدون استماع خاص لكل بطاقة)
       child: Builder(
         builder: (context) {
@@ -619,7 +620,7 @@ class _PropertiesPageState extends State<PropertiesPage>
                                       _cardIconBtn(
                                         icon: Icons.edit_rounded,
                                         color: const Color(0xFF2563EB),
-                                        tooltip: 'تعديل',
+                                        tooltip: tr('تعديل'),
                                         onTap: () => _go(EditPropertyPage(
                                             propertyId: propertyId,
                                             data: data)),
@@ -628,7 +629,7 @@ class _PropertiesPageState extends State<PropertiesPage>
                                       _cardIconBtn(
                                         icon: Icons.more_horiz_rounded,
                                         color: AppColors.textBody,
-                                        tooltip: 'خيارات',
+                                        tooltip: tr('خيارات'),
                                         onTap: () => _showPropertyMenu(context,
                                             propertyId, propertyName, data),
                                       ),
@@ -784,7 +785,7 @@ class _PropertiesPageState extends State<PropertiesPage>
         ),
       ),
     );
-    return tooltip == null ? btn : Tooltip(message: tooltip, child: btn);
+    return tooltip == null ? btn : Tooltip(message: tr(tooltip), child: btn);
   }
 
   void _showPropertyMenu(BuildContext context, String propertyId,
@@ -906,13 +907,13 @@ class _PropertiesPageState extends State<PropertiesPage>
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
             child: Row(
-              textDirection: TextDirection.rtl,
+              textDirection: appTextDirection,
               children: [
                 // الرجوع لصفحة الأقسام
                 _appBarIcon(
                   icon: Icons.grid_view_rounded,
                   color: AppColors.goldAccent,
-                  tooltip: 'الأقسام',
+                  tooltip: tr('الأقسام'),
                   onTap: () => AppShell.of(context).backToSections(),
                 ),
 
@@ -954,7 +955,7 @@ class _PropertiesPageState extends State<PropertiesPage>
                         _appBarIcon(
                           icon: Icons.notifications_none_rounded,
                           color: Colors.white70,
-                          tooltip: 'الإشعارات',
+                          tooltip: tr('الإشعارات'),
                           onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -1092,7 +1093,7 @@ class _PropertiesPageState extends State<PropertiesPage>
         child: Icon(icon, color: color ?? Colors.white70, size: 20),
       ),
     );
-    if (tooltip != null) return Tooltip(message: tooltip, child: button);
+    if (tooltip != null) return Tooltip(message: tr(tooltip), child: button);
     return button;
   }
 
@@ -1113,7 +1114,7 @@ class _PropertiesPageState extends State<PropertiesPage>
   // ─────────────────────────────────────────────
   Widget _buildMainContent() {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Column(
         children: [
           Expanded(
@@ -1130,7 +1131,7 @@ class _PropertiesPageState extends State<PropertiesPage>
                             horizontal: Responsive.padding(context,
                                 small: 18, medium: 22, large: 30)),
                         child: Directionality(
-                          textDirection: TextDirection.rtl,
+                          textDirection: appTextDirection,
                           child: LayoutBuilder(
                             builder: (context, constraints) {
                               final titleBlock = Column(
@@ -1170,7 +1171,7 @@ class _PropertiesPageState extends State<PropertiesPage>
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
                                   hintText:
-                                      'ابحث باسم صاحب العقار أو رقم الجوال',
+                                      tr('ابحث باسم صاحب العقار أو رقم الجوال'),
                                   hintStyle: const TextStyle(fontSize: 13),
                                   prefixIcon: const Icon(Icons.search),
                                   filled: true,
@@ -1323,7 +1324,7 @@ class _PropertiesPageState extends State<PropertiesPage>
       final cardWidth =
           (constraints.maxWidth - spacing * (columns - 1)) / columns;
       return Wrap(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         alignment: WrapAlignment.start,
         spacing: spacing,
         runSpacing: 0,
@@ -1351,7 +1352,7 @@ class _PropertiesPageState extends State<PropertiesPage>
           return Padding(
             padding: EdgeInsets.symmetric(horizontal: hPad),
             child: Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: appTextDirection,
               child: _statsRow([
                 _statCard(
                     icon: Icons.door_front_door_rounded,
@@ -1437,7 +1438,7 @@ class _PropertiesPageState extends State<PropertiesPage>
                 return Padding(
                   padding: EdgeInsets.symmetric(horizontal: hPad),
                   child: Directionality(
-                    textDirection: TextDirection.rtl,
+                    textDirection: appTextDirection,
                     child: _statsRow([
                       _statCard(
                         icon: Icons.door_front_door_rounded,
@@ -1678,7 +1679,7 @@ class _PropertiesPageState extends State<PropertiesPage>
         return Padding(
           padding: EdgeInsets.symmetric(horizontal: hPad),
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: appTextDirection,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

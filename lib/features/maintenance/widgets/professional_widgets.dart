@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/contact_launcher.dart';
@@ -6,6 +6,7 @@ import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_repository.dart';
 import 'package:my_smart_app/features/maintenance/pages/chat_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 // ═════════════════════════════════════════════════════════════
 //  إجراءات التواصل مع صاحب المهنة
@@ -396,7 +397,7 @@ class ProfessionalCard extends StatelessWidget {
                     _squareButton(
                       icon: Icons.call_rounded,
                       color: const Color(0xFF16A34A),
-                      tooltip: 'اتصال',
+                      tooltip: tr('اتصال'),
                       onTap: pro.phone.isEmpty
                           ? null
                           : () => callProfessional(context, pro),
@@ -439,7 +440,7 @@ class ProfessionalCard extends StatelessWidget {
     required VoidCallback? onTap,
   }) {
     return Tooltip(
-      message: tooltip,
+      message: tr(tooltip),
       child: Material(
         color: color.withValues(alpha: onTap == null ? 0.05 : 0.12),
         borderRadius: BorderRadius.circular(12),
@@ -468,7 +469,7 @@ class SaveHeartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: saved ? 'إزالة من جهاتي' : 'حفظ في جهاتي',
+      tooltip: tr(saved ? 'إزالة من جهاتي' : 'حفظ في جهاتي'),
       visualDensity: VisualDensity.compact,
       onPressed: onTap,
       icon: AnimatedSwitcher(

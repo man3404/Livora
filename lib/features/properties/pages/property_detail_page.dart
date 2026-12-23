@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:share_plus/share_plus.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -11,6 +15,7 @@ import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/features/properties/pages/add_apartment_for_property_page.dart';
 import 'package:my_smart_app/features/properties/pages/apartment_detail_page.dart';
 import 'package:my_smart_app/features/contracts/pages/add_contract_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 // ─── ألوان الحالات ──────────────────────────
 class _S {
@@ -120,6 +125,16 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
 
   _Filter _filter = _Filter.all;
 
+  // ── التقاط صورة الكرت ──
+  final Map<String, GlobalKey> _cardKeys = {};
+  GlobalKey _cardKey(String apartmentId) =>
+      _cardKeys.putIfAbsent(apartmentId, () => GlobalKey());
+
+  /// الكرت الجاري تصويره: تُعطى خلفيته لوناً ثابتاً وتُخفى أزراره أثناء الالتقاط
+  /// (ValueNotifier بدل setState حتى لا تُبنى الصفحة كلها من جديد)
+  final ValueNotifier<String?> _capturingId = ValueNotifier(null);
+  bool _sharing = false;
+
   @override
   void initState() {
     super.initState();
@@ -144,6 +159,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
   @override
   void dispose() {
     _animController.dispose();
+    _capturingId.dispose();
     super.dispose();
   }
 
@@ -394,6 +410,63 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
     if (!ok && mounted) _showSnack('تعذر فتح واتساب', _S.red);
   }
 
+  // ══════════════════════════════════════════
+  //  التقاط صورة الكرت ومشاركتها
+  //  الجوال: نافذة المشاركة (واتساب، حفظ في الصور...)
+  //  الويب: مشاركة إن دعمها المتصفح، وإلا تنزيل الصورة مباشرة
+  // ══════════════════════════════════════════
+  Future<void> _shareCardImage(_AptView apt) async {
+    if (_sharing) return;
+    _sharing = true;
+    try {
+      _capturingId.value = apt.id;
+      await WidgetsBinding.instance.endOfFrame;
+
+      final ctx = _cardKeys[apt.id]?.currentContext;
+      final boundary = ctx?.findRenderObject();
+      if (boundary is! RenderRepaintBoundary) {
+        throw Exception('الكرت غير ظاهر على الشاشة');
+      }
+
+      final ratio = MediaQuery.of(context).devicePixelRatio.clamp(2.0, 3.0);
+      final image = await boundary.toImage(pixelRatio: ratio);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (data == null) throw Exception('تعذر إنشاء الصورة');
+
+      // موضع الكرت (مطلوب لنافذة المشاركة على الآيباد)
+      final origin = boundary.localToGlobal(Offset.zero) & boundary.size;
+      _capturingId.value = null;
+
+      final name = 'apartment_${apt.number.isEmpty ? apt.id : apt.number}_'
+          '${DateTime.now().millisecondsSinceEpoch}.png';
+
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(data.buffer.asUint8List(),
+              mimeType: 'image/png', name: name),
+        ],
+        fileNameOverrides: [name],
+        text: '${widget.propertyName} - شقة رقم ${apt.number}',
+        sharePositionOrigin: origin,
+      ));
+    } catch (e) {
+      if (mounted) _showSnack('تعذّر التقاط الصورة: $e', _S.red);
+    } finally {
+      _capturingId.value = null;
+      _sharing = false;
+    }
+  }
+
+  /// يُخفي العنصر أثناء تصوير الكرت (أزرار لا معنى لها داخل الصورة)
+  Widget _hideWhileCapturing(String apartmentId, Widget child) =>
+      ValueListenableBuilder<String?>(
+        valueListenable: _capturingId,
+        builder: (context, capturing, child) =>
+            capturing == apartmentId ? const SizedBox.shrink() : child!,
+        child: child,
+      );
+
   void _showSnack(String msg, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg,
@@ -413,7 +486,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: Dialog(
           backgroundColor: AppColors.whiteCard,
           shape:
@@ -555,7 +628,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         floatingActionButton: FloatingActionButton.extended(
@@ -1047,135 +1120,160 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // شريط لون الحالة
-                Container(height: 4, color: st.color),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // ── الرأس: الرقم + العنوان + الحالة ──
-                      Row(
-                        children: [
-                          _numberBadge(apt.number),
-                          const SizedBox(width: 12),
-                          Expanded(
+                // ══ الجزء الذي يظهر في الصورة (بدون شريط الأزرار) ══
+                RepaintBoundary(
+                  key: _cardKey(apt.id),
+                  child: ValueListenableBuilder<String?>(
+                    valueListenable: _capturingId,
+                    builder: (context, capturing, child) => Container(
+                      // شفاف عادةً (حتى يظهر تأثير الضغط) ولون الكرت أثناء التصوير
+                      color: capturing == apt.id ? cardBg : null,
+                      child: child,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                          // شريط لون الحالة
+                          Container(height: 4, color: st.color),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // رقم العقد (اضغط للنسخ)، وإن كانت الشقة شاغرة يُعرض رقمها
-                                if (_contractNo(apt).isNotEmpty)
-                                  InkWell(
-                                    onTap: () =>
-                                        _copyContractNo(_contractNo(apt)),
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        // عنوان صغير + أيقونة النسخ
-                                        const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
+                                // ── الرأس: الرقم + العنوان + الحالة ──
+                                Row(
+                                  children: [
+                                    _numberBadge(apt.number),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          // رقم العقد (اضغط للنسخ)، وإن كانت الشقة شاغرة يُعرض رقمها
+                                          if (_contractNo(apt).isNotEmpty)
+                                            InkWell(
+                                              onTap: () =>
+                                                  _copyContractNo(_contractNo(apt)),
+                                              borderRadius: BorderRadius.circular(8),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  // عنوان صغير + أيقونة النسخ
+                                                  Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        'رقم العقد',
+                                                        style: TextStyle(
+                                                            color: AppColors.textSub,
+                                                            fontSize: 11.5,
+                                                            fontWeight: FontWeight.w600),
+                                                      ),
+                                                      SizedBox(width: 5),
+                                                      Tooltip(
+                                                        message: tr('نسخ رقم العقد'),
+                                                        child: Icon(Icons.copy_rounded,
+                                                            size: 13,
+                                                            color: AppColors.textSub),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  // الرقم كامل (يصغر الخط بدل القص)
+                                                  FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    alignment:
+                                                        AlignmentDirectional.centerStart,
+                                                    child: Text(
+                                                      _contractNo(apt),
+                                                      maxLines: 1,
+                                                      style: const TextStyle(
+                                                          color: AppColors.textDark,
+                                                          fontSize: 17,
+                                                          fontWeight: FontWeight.w800,
+                                                          letterSpacing: 0.3),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                          else
                                             Text(
-                                              'رقم العقد',
-                                              style: TextStyle(
-                                                  color: AppColors.textSub,
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w600),
+                                              'شقة رقم ${apt.number}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  color: AppColors.textDark,
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w800),
                                             ),
-                                            SizedBox(width: 5),
-                                            Tooltip(
-                                              message: 'نسخ رقم العقد',
-                                              child: Icon(Icons.copy_rounded,
-                                                  size: 13,
-                                                  color: AppColors.textSub),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 1),
-                                        // الرقم كامل (يصغر الخط بدل القص)
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment:
-                                              AlignmentDirectional.centerStart,
-                                          child: Text(
-                                            _contractNo(apt),
-                                            maxLines: 1,
-                                            style: const TextStyle(
-                                                color: AppColors.textDark,
-                                                fontSize: 17,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.3),
-                                          ),
-                                        ),
-                                      ],
+                                          const SizedBox(height: 6),
+                                          _statusPill(st),
+                                        ],
+                                      ),
                                     ),
-                                  )
-                                else
-                                  Text(
-                                    'شقة رقم ${apt.number}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: AppColors.textDark,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800),
-                                  ),
-                                const SizedBox(height: 6),
-                                _statusPill(st),
+                                    if (apt.due != null) ...[
+                                      const SizedBox(width: 8),
+                                      _dueCounter(apt.due!),
+                                    ],
+                                  ],
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                // ── المستأجر ──
+                                _tenantPanel(apt),
+
+                                const SizedBox(height: 12),
+
+                                // ── الإيجار + نوع الإيجار ──
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    _infoChip(Icons.payments_rounded, 'الإيجار',
+                                        _rentAmount(apt)),
+                                    _infoChip(Icons.event_repeat_rounded, 'نوع الإيجار',
+                                        _rentType(apt)),
+                                    if (apt.due != null)
+                                      _infoChip(
+                                        Icons.event_available_rounded,
+                                        apt.due!.caption == 'نهاية العقد'
+                                            ? 'نهاية العقد'
+                                            : 'تاريخ الاستحقاق',
+                                        apt.due!.dateText,
+                                      ),
+                                    if (apt.due != null &&
+                                        apt.due!.isInstallment &&
+                                        apt.due!.amount != null)
+                                      _infoChip(
+                                        Icons.account_balance_wallet_rounded,
+                                        'مبلغ الاستحقاق',
+                                        '${_money(apt.due!.amount!)} ر.س',
+                                      ),
+                                  ],
+                                ),
+
+                                // ── رقم عداد الكهرباء بخط كبير وواضح ──
+                                if (apt.meterNo.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  _meterStrip(apt.meterNo),
+                                ],
                               ],
                             ),
                           ),
-                          if (apt.due != null) ...[
-                            const SizedBox(width: 8),
-                            _dueCounter(apt.due!),
-                          ],
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // ── المستأجر ──
-                      _tenantPanel(apt),
-
-                      const SizedBox(height: 12),
-
-                      // ── الإيجار + نوع الإيجار ──
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          _infoChip(Icons.payments_rounded, 'الإيجار',
-                              _rentAmount(apt)),
-                          _infoChip(Icons.event_repeat_rounded, 'نوع الإيجار',
-                              _rentType(apt)),
-                          if (apt.due != null)
-                            _infoChip(
-                              Icons.event_available_rounded,
-                              apt.due!.caption == 'نهاية العقد'
-                                  ? 'نهاية العقد'
-                                  : 'تاريخ الاستحقاق',
-                              apt.due!.dateText,
-                            ),
-                          if (apt.due != null &&
-                              apt.due!.isInstallment &&
-                              apt.due!.amount != null)
-                            _infoChip(
-                              Icons.account_balance_wallet_rounded,
-                              'مبلغ الاستحقاق',
-                              '${_money(apt.due!.amount!)} ر.س',
-                            ),
-                        ],
-                      ),
-
-                      // ── رقم عداد الكهرباء بخط كبير وواضح ──
-                      if (apt.meterNo.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        _meterStrip(apt.meterNo),
                       ],
+                    ),
+                  ),
+                ),
 
-                      const SizedBox(height: 14),
+                // ══ شريط الأزرار (خارج الصورة) ══
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       const Divider(height: 1, color: AppColors.borderGray),
                       const SizedBox(height: 12),
 
@@ -1203,9 +1301,16 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
                           ),
                           const SizedBox(width: 8),
                           _iconAction(
+                            icon: Icons.photo_camera_outlined,
+                            color: AppColors.navyDark,
+                            tooltip: 'مشاركة الكرت كصورة',
+                            onTap: () => _shareCardImage(apt),
+                          ),
+                          const SizedBox(width: 8),
+                          _iconAction(
                             icon: Icons.edit_outlined,
                             color: _S.blue,
-                            tooltip: 'تعديل',
+                            tooltip: tr('تعديل'),
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -1218,7 +1323,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
                           _iconAction(
                             icon: Icons.delete_outline_rounded,
                             color: _S.red,
-                            tooltip: 'حذف',
+                            tooltip: tr('حذف'),
                             onTap: () => _deleteApartment(apt),
                           ),
                         ],
@@ -1326,7 +1431,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
                       fontSize: 13,
                       fontWeight: FontWeight.w600)),
             ),
-            TextButton.icon(
+            _hideWhileCapturing(apt.id, TextButton.icon(
               style: TextButton.styleFrom(
                 foregroundColor: _S.green,
                 backgroundColor: _S.green.withValues(alpha: 0.10),
@@ -1342,7 +1447,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
               label: const Text('عقد جديد',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-            ),
+            )),
           ],
         ),
       );
@@ -1412,10 +1517,14 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
               ],
             ),
           ),
-          if (apt.phone.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            _whatsAppButton(apt),
-          ],
+          if (apt.phone.isNotEmpty)
+            _hideWhileCapturing(
+              apt.id,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: _whatsAppButton(apt),
+              ),
+            ),
         ],
       ),
     );
@@ -1424,7 +1533,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
   Widget _whatsAppButton(_AptView apt) {
     const wa = Color(0xFF25D366);
     return Tooltip(
-      message: 'مراسلة واتساب',
+      message: tr('مراسلة واتساب'),
       child: Material(
         color: wa.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(11),
@@ -1470,7 +1579,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
             ? 'مستحق'
             : 'متبقي';
     return Tooltip(
-      message: d.caption,
+      message: tr(d.caption),
       child: Container(
         width: 58,
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1540,7 +1649,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
                           fontWeight: FontWeight.w700)),
                   const Spacer(),
                   Tooltip(
-                    message: 'نسخ رقم العداد',
+                    message: tr('نسخ رقم العداد'),
                     child: Icon(Icons.copy_rounded,
                         size: 15,
                         color: AppColors.navyDark.withValues(alpha: 0.55)),
@@ -1605,7 +1714,7 @@ class _PropertyDetailPageState extends State<PropertyDetailPage>
     required VoidCallback onTap,
   }) {
     return Tooltip(
-      message: tooltip,
+      message: tr(tooltip),
       child: Material(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(11),

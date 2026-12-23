@@ -1,6 +1,6 @@
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
@@ -14,6 +14,7 @@ import 'package:my_smart_app/features/settings/pages/delete_account_page.dart';
 import 'package:my_smart_app/features/settings/pages/device_requests_page.dart';
 import 'package:my_smart_app/features/settings/pages/privacy_policy_page.dart';
 import 'package:my_smart_app/features/settings/widgets/subscription_banner.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  لوحة تحكم المالك / المكتب — تظهر مباشرة بعد تسجيل الدخول
@@ -79,7 +80,7 @@ class _SectionsPageState extends State<SectionsPage> {
           builder: (context, s) => PortalBarIcon(
             icon: Icons.notifications_none_rounded,
             count: s.data ?? 0,
-            tooltip: 'الإشعارات',
+            tooltip: tr('الإشعارات'),
             onPressed: () => _push(const NotificationsPage()),
           ),
         ),
@@ -125,7 +126,7 @@ class _SectionsPageState extends State<SectionsPage> {
 
   Widget _menu() {
     return PopupMenuButton<String>(
-      tooltip: 'القائمة',
+      tooltip: tr('القائمة'),
       icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
       color: Colors.white,
       surfaceTintColor: Colors.white,

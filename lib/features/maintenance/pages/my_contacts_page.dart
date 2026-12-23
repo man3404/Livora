@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/contact_launcher.dart';
@@ -8,6 +8,7 @@ import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_repository.dart';
 import 'package:my_smart_app/features/maintenance/pages/professional_detail_page.dart';
 import 'package:my_smart_app/features/maintenance/widgets/professional_widgets.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  تبويب "جهاتي" — أصحاب المهن الخاصين بالمستخدم
@@ -95,8 +96,8 @@ class _MyContactsTabState extends State<MyContactsTab> {
                     TextField(
                       controller: _search,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'ابحث بالاسم أو الرقم أو المهنة',
+                      decoration: InputDecoration(
+                        hintText: tr('ابحث بالاسم أو الرقم أو المهنة'),
                         prefixIcon: Icon(Icons.search_rounded),
                         contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -257,7 +258,7 @@ class _ContactCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: c.isFavorite ? 'إزالة من المفضلة' : 'مفضلة',
+                tooltip: tr(c.isFavorite ? 'إزالة من المفضلة' : 'مفضلة'),
                 onPressed: () =>
                     MyContactsRepository.setFavorite(c.id, !c.isFavorite),
                 icon: Icon(

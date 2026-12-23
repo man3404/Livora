@@ -7,7 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -31,6 +31,7 @@ import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/features/auth/pages/waiting_approval_page.dart';
 import 'package:my_smart_app/features/tasks/pages/task_alarm_page.dart';
 import 'package:my_smart_app/features/tasks/services/task_alarm_service.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 const String appName = 'Livora - إدارة العقارات';
 
@@ -121,6 +122,9 @@ Future<void> main() async {
   // نوع بوابة الدخول برقم الجوال (مستأجر / مزود خدمة) إن وُجدت جلسة سابقة
   await PortalSession.load();
 
+  // لغة التطبيق المحفوظة (عربي / English / Français)
+  await AppLocale.load();
+
   runApp(const MyApp());
   TaskAlarmService.startWatcher();
 }
@@ -169,8 +173,8 @@ Future<void> _initNotifications() async {
       if (!kIsWeb && notification != null && android != null) {
         flutterLocalNotificationsPlugin.show(
           notification.hashCode,
-          notification.title,
-          notification.body,
+          tr(notification.title),
+          tr(notification.body),
           NotificationDetails(
             android: AndroidNotificationDetails(
               channel.id,
@@ -271,18 +275,27 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // يُعاد بناء التطبيق عند تغيير اللغة من الإعدادات
+    return ValueListenableBuilder<Locale>(
+      valueListenable: AppLocale.notifier,
+      builder: (context, locale, _) => _app(locale),
+    );
+  }
+
+  Widget _app(Locale locale) {
     return MaterialApp(
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: appName,
+      onGenerateTitle: (_) => tr(appName),
       theme: _theme(),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [Locale('ar', 'SA')],
-      locale: const Locale('ar', 'SA'),
+      supportedLocales: AppLocale.supportedLocales,
+      locale: locale,
       // ✅ رصد اللمس في كل الصفحات (لمنع الخروج التلقائي أثناء العمل)
       builder: (context, child) => Listener(
         behavior: HitTestBehavior.translucent,

@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/contract_dates.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// دفعات المستأجر (قراءة فقط)
 class PaymentsPage extends StatelessWidget {
@@ -20,7 +21,7 @@ class PaymentsPage extends StatelessWidget {
         raw is List ? raw.whereType<Map>().toList() : <Map>[];
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(

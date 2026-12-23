@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/formatters.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
 import 'package:my_smart_app/features/tasks/data/task_models.dart';
 import 'package:my_smart_app/features/tasks/data/tasks_repository.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// محرر الملاحظة — يحفظ تلقائياً عند الرجوع
 class NoteEditorPage extends StatefulWidget {
@@ -90,7 +91,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     final updated = widget.note?.updatedAt;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: PopScope(
         canPop: _closing,
         onPopInvokedWithResult: (didPop, _) {
@@ -103,7 +104,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
             foregroundColor: AppColors.navyDark,
             elevation: 0,
             leading: IconButton(
-              tooltip: 'حفظ ورجوع',
+              tooltip: tr('حفظ ورجوع'),
               icon: const BackButtonIcon(),
               onPressed: _saveAndClose,
             ),
@@ -112,19 +113,19 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                     color: AppColors.navyDark, fontWeight: FontWeight.w800)),
             actions: [
               IconButton(
-                tooltip: _pinned ? 'إلغاء التثبيت' : 'تثبيت',
+                tooltip: tr(_pinned ? 'إلغاء التثبيت' : 'تثبيت'),
                 onPressed: () => setState(() => _pinned = !_pinned),
                 icon: Icon(
                     _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                     color: _pinned ? AppColors.goldDark : AppColors.navyDark),
               ),
               IconButton(
-                tooltip: 'حذف',
+                tooltip: tr('حذف'),
                 onPressed: _delete,
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
               IconButton(
-                tooltip: 'حفظ',
+                tooltip: tr('حفظ'),
                 onPressed: _saveAndClose,
                 icon: const Icon(Icons.check_rounded),
               ),
@@ -179,8 +180,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                               color: AppColors.textDark,
                               fontSize: 22,
                               fontWeight: FontWeight.w900),
-                          decoration: const InputDecoration(
-                            hintText: 'العنوان',
+                          decoration: InputDecoration(
+                            hintText: tr('العنوان'),
                             filled: false,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
@@ -197,8 +198,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                               color: AppColors.textBody,
                               fontSize: 16,
                               height: 1.8),
-                          decoration: const InputDecoration(
-                            hintText: 'اكتب ملاحظتك هنا...',
+                          decoration: InputDecoration(
+                            hintText: tr('اكتب ملاحظتك هنا...'),
                             filled: false,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,

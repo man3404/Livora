@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/formatters.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  مكوّنات واجهات البوابات — صفحة الترحيب، صفحات الدخول،
@@ -90,15 +91,16 @@ class PortalBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'رجوع',
+      message: tr('رجوع'),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: () => Navigator.of(context).maybePop(),
-          child: const Padding(
-            padding: EdgeInsets.all(4),
-            child: EmojiIcon('➡️', size: 24),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            // السهم يتبع اتجاه اللغة
+            child: EmojiIcon(AppLocale.isRtl ? '➡️' : '⬅️', size: 24),
           ),
         ),
       ),
@@ -127,7 +129,7 @@ class PortalAuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final canPop = showBack && Navigator.of(context).canPop();
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light
             .copyWith(statusBarColor: Colors.transparent),
@@ -225,7 +227,7 @@ class PortalDashboardScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light
             .copyWith(statusBarColor: Colors.transparent),
@@ -263,6 +265,7 @@ class PortalDashboardScaffold extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              const LanguageButton(color: Colors.white),
                               ...actions,
                               const SizedBox(width: 6),
                               PortalExitButton(onPressed: onLogout),
@@ -388,7 +391,7 @@ class PortalBarIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: tooltip,
+      tooltip: tr(tooltip),
       onPressed: onPressed,
       visualDensity: VisualDensity.compact,
       icon: Stack(
@@ -494,7 +497,7 @@ class PortalField extends StatelessWidget {
           onFieldSubmitted: onSubmitted,
           onChanged: onChanged,
           autofillHints: autofillHints,
-          validator: validator,
+          validator: trv(validator),
           inputFormatters: inputFormatters,
           maxLength: maxLength,
           autofocus: autofocus,
@@ -509,7 +512,7 @@ class PortalField extends StatelessWidget {
             letterSpacing: letterSpacing,
           ),
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: tr(hint),
             hintStyle: const TextStyle(
               color: Color(0xFF8A8A8A),
               fontSize: 15.5,

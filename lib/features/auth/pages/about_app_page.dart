@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/portal_ui.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// صفحة عن التطبيق (متاحة قبل تسجيل الدخول)
 class AboutAppPage extends StatelessWidget {

@@ -5,13 +5,14 @@ import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/main.dart' show AuthChecker, navigatorKey;
 import 'package:my_smart_app/core/services/notification_service.dart';
 import 'package:my_smart_app/core/services/activity_tracker.dart';
 import 'package:my_smart_app/core/services/device_service.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// منطق الجلسة على مستوى التطبيق كله (وليس صفحة واحدة):
 /// مهلة عدم النشاط، مهلة الخلفية، حفظ توكن FCM، مراقبة الحظر، تسجيل الخروج.
@@ -96,7 +97,7 @@ mixin SessionGuard<T extends StatefulWidget>
           });
 
           return Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: appTextDirection,
             child: AlertDialog(
               icon: const Icon(Icons.timer_outlined,
                   size: 44, color: AppColors.goldPrimary),
@@ -211,7 +212,7 @@ mixin SessionGuard<T extends StatefulWidget>
       context: context,
       useRootNavigator: true,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: AlertDialog(
           backgroundColor: AppColors.whiteCard,
           shape:

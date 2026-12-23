@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:universal_html/html.dart' as html;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// رقم هذا البناء — زِده 1 مع كل إصدار جديد ترفعه للمتاجر أو الويب.
 const int kAppBuild = 1;
@@ -69,7 +70,7 @@ class UpdateRequiredPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.navyDark,
         body: SafeArea(

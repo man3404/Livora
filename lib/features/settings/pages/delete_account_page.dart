@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// صفحة حذف الحساب (إلزامية لنشر التطبيق على Google Play)
 class DeleteAccountPage extends StatefulWidget {
@@ -159,7 +160,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                       enabled: !_loading,
                       style: const TextStyle(color: AppColors.textDark),
                       decoration: InputDecoration(
-                        labelText: 'كلمة المرور',
+                        labelText: tr('كلمة المرور'),
                         labelStyle: const TextStyle(color: AppColors.textSub),
                         prefixIcon: const Icon(Icons.lock_outline,
                             color: AppColors.textSub),

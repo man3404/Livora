@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:hijri/hijri_calendar.dart';
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  مكوّنات موحّدة لصفحات النماذج (إضافة/تعديل عقد، شقة، عقار...)
@@ -71,7 +72,7 @@ class FormPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         body: Column(
@@ -329,15 +330,15 @@ InputDecoration appInputDecoration({
       );
 
   return InputDecoration(
-    labelText: label,
-    hintText: hint,
+    labelText: tr(label),
+    hintText: tr(hint),
     labelStyle: const TextStyle(color: AppColors.textSub, fontSize: 13.5),
     hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 13),
     prefixIcon: icon == null
         ? null
         : Icon(icon, color: AppColors.goldPrimary, size: 20),
     suffixIcon: suffix,
-    suffixText: suffixText,
+    suffixText: tr(suffixText),
     suffixStyle:
         const TextStyle(color: AppColors.textSub, fontWeight: FontWeight.w600),
     filled: true,
@@ -391,7 +392,7 @@ class AppTextField extends StatelessWidget {
       onTap: onTap,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      validator: validator,
+      validator: trv(validator),
       textDirection: textDirection,
       style: const TextStyle(
           color: AppColors.textDark, fontWeight: FontWeight.w600, fontSize: 15),
@@ -400,7 +401,7 @@ class AppTextField extends StatelessWidget {
         icon: icon,
         hint: hint,
         suffix: suffix,
-        suffixText: suffixText,
+        suffixText: tr(suffixText),
         muted: muted,
       ),
     );
@@ -681,7 +682,7 @@ class _InstallmentTileState extends State<InstallmentTile> {
                 child: Text(
                   widget.dueDate.isEmpty ? 'اختر التاريخ' : widget.dueDate,
                   textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.start,
                   style: TextStyle(
                     color: widget.dueDate.isEmpty
                         ? AppColors.textHint
@@ -703,15 +704,15 @@ class _InstallmentTileState extends State<InstallmentTile> {
         controller: _amount,
         keyboardType: TextInputType.number,
         onChanged: widget.onAmountChanged,
-        validator: requiredValidator,
+        validator: trv(requiredValidator),
         style: const TextStyle(
             color: AppColors.textDark,
             fontWeight: FontWeight.w700,
             fontSize: 14),
         decoration: InputDecoration(
           isDense: true,
-          hintText: 'المبلغ',
-          suffixText: 'ريال',
+          hintText: tr('المبلغ'),
+          suffixText: tr('ريال'),
           suffixStyle: const TextStyle(color: AppColors.textSub, fontSize: 12),
           filled: true,
           fillColor: AppColors.whiteCard,
@@ -742,7 +743,7 @@ class _InstallmentTileState extends State<InstallmentTile> {
           _smallBtn(
             icon: paid ? Icons.paid_rounded : Icons.payments_outlined,
             color: paid ? FormColors.green : AppColors.textSub,
-            tooltip: paid ? 'مسدد — اضغط للإلغاء' : 'تحديد كمسدد',
+            tooltip: tr(paid ? 'مسدد — اضغط للإلغاء' : 'تحديد كمسدد'),
             onTap: widget.onTogglePaid,
             filled: paid,
           ),
@@ -751,7 +752,7 @@ class _InstallmentTileState extends State<InstallmentTile> {
         _smallBtn(
           icon: Icons.delete_outline_rounded,
           color: FormColors.red,
-          tooltip: 'حذف القسط',
+          tooltip: tr('حذف القسط'),
           onTap: widget.onRemove,
         ),
       ],
@@ -810,7 +811,7 @@ class _InstallmentTileState extends State<InstallmentTile> {
     bool filled = false,
   }) {
     return Tooltip(
-      message: tooltip,
+      message: tr(tooltip),
       child: Material(
         color: color.withValues(alpha: filled ? 0.15 : 0.08),
         borderRadius: BorderRadius.circular(11),
@@ -968,7 +969,7 @@ Future<int?> showNumberInputDialog(
         }
 
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: appTextDirection,
           child: Dialog(
             backgroundColor: AppColors.whiteCard,
             shape:
@@ -998,8 +999,8 @@ Future<int?> showNumberInputDialog(
                       decoration: appInputDecoration(
                         label: '',
                         hint: hint,
-                        suffixText: unit,
-                      ).copyWith(errorText: error),
+                        suffixText: tr(unit),
+                      ).copyWith(errorText: tr(error)),
                     ),
                     const SizedBox(height: 18),
                     Row(
@@ -1067,7 +1068,7 @@ Future<HijriCalendar?> showHijriPicker(
             });
 
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: appTextDirection,
           child: Dialog(
             backgroundColor: AppColors.whiteCard,
             shape:

@@ -1,10 +1,11 @@
 import 'package:my_smart_app/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:my_smart_app/core/services/pdf_service.dart';
 import 'package:hijri/hijri_calendar.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 // ─── ألوان الثيم الأبيض والذهبي ──────────────
 class _C {
@@ -768,7 +769,7 @@ class _TenantsListPageState extends State<TenantsListPage>
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         children: [
           Container(
             padding: const EdgeInsets.all(6),
@@ -866,7 +867,7 @@ class _TenantsListPageState extends State<TenantsListPage>
                   ],
                 ),
                 child: Row(
-                  textDirection: TextDirection.rtl,
+                  textDirection: appTextDirection,
                   children: [
                     // زر الرجوع
                     GestureDetector(
@@ -964,10 +965,10 @@ class _TenantsListPageState extends State<TenantsListPage>
                               TextField(
                                 style: const TextStyle(
                                     color: _C.textDark, fontSize: 14),
-                                textAlign: TextAlign.right,
-                                textDirection: TextDirection.rtl,
+                                textAlign: TextAlign.start,
+                                textDirection: appTextDirection,
                                 decoration: InputDecoration(
-                                  hintText: "ابحث برقم الجوال أو رقم العقد",
+                                  hintText: tr("ابحث برقم الجوال أو رقم العقد"),
                                   hintStyle: const TextStyle(
                                       color: _C.textSub, fontSize: 14),
                                   prefixIcon: const Icon(Icons.search_rounded,
@@ -1101,7 +1102,7 @@ class _TenantsListPageState extends State<TenantsListPage>
                                       return Wrap(
                                         spacing: spacing,
                                         runSpacing: spacing,
-                                        textDirection: TextDirection.rtl,
+                                        textDirection: appTextDirection,
                                         children: filteredTenants.map((t) {
                                           return SizedBox(
                                             width: itemWidth,

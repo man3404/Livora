@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
@@ -11,6 +11,7 @@ import 'package:my_smart_app/core/widgets/form_kit.dart';
 import 'package:my_smart_app/features/contracts/pages/add_contract_page.dart';
 import 'package:my_smart_app/features/contracts/services/contract_pdf.dart';
 import 'package:my_smart_app/features/contracts/pages/edit_contract_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 // ─── ألوان مختصرة للكود القديم (PDF / رسائل) ──
 class _C {
@@ -82,7 +83,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: Dialog(
           backgroundColor: AppColors.whiteCard,
           shape:
@@ -320,7 +321,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage>
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -1259,7 +1260,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: SelectableText(item,
+                  child: SelectableText(tr(item),
                       style: const TextStyle(
                           color: AppColors.textBody,
                           fontSize: 14,

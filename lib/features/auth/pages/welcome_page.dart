@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
 import 'package:my_smart_app/core/services/portal_session.dart';
@@ -9,6 +9,7 @@ import 'package:my_smart_app/features/auth/pages/login_page.dart';
 import 'package:my_smart_app/features/auth/pages/phone_otp_login_page.dart';
 import 'package:my_smart_app/features/settings/pages/app_support_page.dart';
 import 'package:my_smart_app/features/settings/pages/privacy_policy_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  صفحة الترحيب — أول ما يظهر قبل تسجيل الدخول
@@ -23,7 +24,7 @@ class WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light
             .copyWith(statusBarColor: Colors.transparent),
@@ -105,9 +106,15 @@ class WelcomePage extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 38, 24, 42),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 42),
           child: Column(
             children: [
+              // اختيار اللغة: عربي / English / Français
+              const Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: LanguageChip(),
+              ),
+              const SizedBox(height: 8),
               const Text(
                 'مرحباً بكم',
                 textAlign: TextAlign.center,

@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/services/device_service.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class DeviceRequestsPage extends StatelessWidget {
   const DeviceRequestsPage({super.key});

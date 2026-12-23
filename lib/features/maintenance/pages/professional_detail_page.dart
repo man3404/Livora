@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/widgets/app_widgets.dart';
@@ -6,6 +6,7 @@ import 'package:my_smart_app/features/maintenance/data/maintenance_models.dart';
 import 'package:my_smart_app/features/maintenance/data/maintenance_repository.dart';
 import 'package:my_smart_app/features/maintenance/pages/join_professional_page.dart';
 import 'package:my_smart_app/features/maintenance/widgets/professional_widgets.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// الملف التعريفي الكامل لصاحب المهنة + أزرار التواصل
 class ProfessionalDetailPage extends StatelessWidget {
@@ -19,7 +20,7 @@ class ProfessionalDetailPage extends StatelessWidget {
     final isMine = pro.uid != null && pro.uid == ChatRepository.uid;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(
@@ -32,7 +33,7 @@ class ProfessionalDetailPage extends StatelessWidget {
                 builder: (context, s) {
                   final saved = s.data?.contains(pro.id) ?? false;
                   return IconButton(
-                    tooltip: saved ? 'إزالة من جهاتي' : 'حفظ في جهاتي',
+                    tooltip: tr(saved ? 'إزالة من جهاتي' : 'حفظ في جهاتي'),
                     onPressed: () =>
                         toggleSaveProfessional(context, pro, saved),
                     icon: Icon(
@@ -46,7 +47,7 @@ class ProfessionalDetailPage extends StatelessWidget {
               ),
             if (isMine)
               IconButton(
-                tooltip: 'تعديل ملفي',
+                tooltip: tr('تعديل ملفي'),
                 icon: const Icon(Icons.edit_rounded),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const JoinProfessionalPage())),
@@ -299,7 +300,7 @@ class ProfessionalDetailPage extends StatelessWidget {
                       height: 52,
                       width: 52,
                       child: IconButton.filledTonal(
-                        tooltip: 'واتساب',
+                        tooltip: tr('واتساب'),
                         onPressed: () => whatsAppProfessional(context, pro),
                         icon: const Icon(Icons.chat_bubble_outline_rounded),
                       ),

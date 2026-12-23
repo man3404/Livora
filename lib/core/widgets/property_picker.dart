@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/data/property_lookup.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// نتيجة الاختيار: null = أُغلقت النافذة، property = null يعني "بدون عقار"
 typedef PropertyPick = ({PropertyRef? property});
@@ -19,7 +20,7 @@ Future<PropertyPick?> showPropertyPicker(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.6,
@@ -197,7 +198,7 @@ class PropertyPickerField extends StatelessWidget {
               ),
               if (has)
                 IconButton(
-                  tooltip: 'إزالة',
+                  tooltip: tr('إزالة'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => onChanged(null),
                   icon: const Icon(Icons.close_rounded,

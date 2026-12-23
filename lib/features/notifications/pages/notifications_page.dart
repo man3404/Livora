@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:my_smart_app/core/services/notification_service.dart';
 import 'package:my_smart_app/core/utils/contract_dates.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});

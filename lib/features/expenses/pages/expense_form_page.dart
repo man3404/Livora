@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/formatters.dart';
@@ -7,6 +7,7 @@ import 'package:my_smart_app/core/widgets/form_kit.dart';
 import 'package:my_smart_app/core/widgets/property_picker.dart';
 import 'package:my_smart_app/features/expenses/data/expense.dart';
 import 'package:my_smart_app/features/expenses/data/expenses_repository.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// إضافة / تعديل مصروف (نفس مكوّنات نماذج العقود والعقارات)
 class ExpenseFormPage extends StatefulWidget {
@@ -77,9 +78,9 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
       initialDate: _date,
       firstDate: DateTime(2015),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      helpText: 'تاريخ المصروف',
-      confirmText: 'اختيار',
-      cancelText: 'إلغاء',
+      helpText: tr('تاريخ المصروف'),
+      confirmText: tr('اختيار'),
+      cancelText: tr('إلغاء'),
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -167,7 +168,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                     controller: _amount,
                     label: 'المبلغ',
                     icon: Icons.attach_money_rounded,
-                    suffixText: 'ر.س',
+                    suffixText: tr('ر.س'),
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     validator: (_) {

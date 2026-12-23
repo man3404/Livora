@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
 import 'package:my_smart_app/core/services/phone_otp_service.dart';
@@ -8,6 +8,7 @@ import 'package:my_smart_app/core/services/portal_session.dart';
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/phone_utils.dart';
 import 'package:my_smart_app/core/widgets/portal_ui.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  دخول المستأجر / مزود الخدمة برقم الجوال + رمز تحقق (OTP)

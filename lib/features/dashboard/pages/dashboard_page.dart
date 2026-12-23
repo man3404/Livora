@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -478,7 +479,7 @@ class _DashboardPageState extends State<DashboardPage>
                                 ],
                               ),
                               child: Row(
-                                textDirection: TextDirection.rtl,
+                                textDirection: appTextDirection,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.all(12),

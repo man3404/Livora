@@ -1,7 +1,8 @@
 import 'package:my_smart_app/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ألوان الصفحة — مربوطة بـ AppColors حتى يبقى التطبيق موحّداً
 class _C {
@@ -221,15 +222,15 @@ class _EditPropertyPageState extends State<EditPropertyPage>
       padding: const EdgeInsets.only(bottom: 16),
       child: TextField(
         controller: controller,
-        textAlign: TextAlign.right,
-        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.start,
+        textDirection: appTextDirection,
         style: const TextStyle(
           color: _C.textDark,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: tr(hint),
           hintStyle: const TextStyle(
             color: _C.textHint,
             fontSize: 14,
@@ -270,7 +271,7 @@ class _EditPropertyPageState extends State<EditPropertyPage>
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: appTextDirection,
         child: DropdownButtonFormField<String>(
           value: _propertyType,
           isExpanded: true,

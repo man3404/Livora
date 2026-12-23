@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// ═════════════════════════════════════════════════════════════
 ///  مكوّنات عامة مشتركة بين الأقسام (المصروفات، الصيانة، المهام...)
@@ -34,7 +35,7 @@ Future<bool> showConfirmDialog(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: AlertDialog(
         backgroundColor: AppColors.whiteCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -250,7 +251,7 @@ class BadgeIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: tooltip,
+      tooltip: tr(tooltip),
       onPressed: onPressed,
       icon: Stack(
         clipBehavior: Clip.none,

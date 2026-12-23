@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
 import 'package:my_smart_app/core/utils/formatters.dart';
@@ -7,6 +7,7 @@ import 'package:my_smart_app/core/widgets/property_picker.dart';
 import 'package:my_smart_app/features/expenses/data/expense.dart';
 import 'package:my_smart_app/features/expenses/data/expenses_repository.dart';
 import 'package:my_smart_app/features/expenses/pages/expense_form_page.dart';
+import 'package:my_smart_app/core/l10n/l10n.dart';
 
 /// الفترات المتاحة لتصفية المصروفات
 enum ExpensePeriod {
@@ -79,7 +80,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: appTextDirection,
       child: Scaffold(
         backgroundColor: AppColors.whiteBg,
         appBar: AppBar(
@@ -392,7 +393,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
               width: 96,
               child: Text(
                 '${Fmt.number(value)} • ${(ratio * 100).round()}%',
-                textAlign: TextAlign.left,
+                textAlign: TextAlign.end,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
