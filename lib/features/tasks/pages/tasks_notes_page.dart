@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Text;
 
 import 'package:my_smart_app/core/theme/app_colors.dart';
@@ -44,9 +46,17 @@ class _TasksNotesPageState extends State<TasksNotesPage>
   _TaskFilter _filter = _TaskFilter.open;
   final TextEditingController _noteSearch = TextEditingController();
 
+  /// يحدّث الفارق بالساعات والدقائق مع كل دقيقة جديدة
+  late final Timer _clock;
+  int _minute = DateTime.now().minute;
+
   @override
   void initState() {
     super.initState();
+    _clock = Timer.periodic(const Duration(seconds: 5), (_) {
+      final m = DateTime.now().minute;
+      if (m != _minute && mounted) setState(() => _minute = m);
+    });
     _tabs.addListener(() {
       if (!_tabs.indexIsChanging && mounted) setState(() {});
     });
@@ -54,6 +64,7 @@ class _TasksNotesPageState extends State<TasksNotesPage>
 
   @override
   void dispose() {
+    _clock.cancel();
     _tabs.dispose();
     _noteSearch.dispose();
     super.dispose();
@@ -334,6 +345,7 @@ class _TaskTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = task;
+    final diff = t.isDone ? null : t.timeDiff();
     final dueColor = t.isOverdue
         ? const Color(0xFFDC2626)
         : t.isToday
@@ -372,11 +384,11 @@ class _TaskTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            // عدّاد الأيام
+            // عدّاد الوقت
             if (t.isDone)
               const _DoneBadge()
-            else if (t.daysLeft != null)
-              _DaysCounter(days: t.daysLeft!),
+            else if (diff != null)
+              _TimeCounter(diff: diff),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -400,6 +412,16 @@ class _TaskTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             color: AppColors.textSub, fontSize: 12.5)),
+                  ],
+                  if (diff != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      diff.label,
+                      style: TextStyle(
+                          color: _TimeCounter.colorOf(diff),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800),
+                    ),
                   ],
                   const SizedBox(height: 6),
                   Wrap(
@@ -479,66 +501,69 @@ class _TaskTile extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────
-//  عدّاد الأيام وزر الإنجاز
+//  عدّاد الوقت وزر الإنجاز
 // ─────────────────────────────────────────────
-class _DaysCounter extends StatelessWidget {
-  const _DaysCounter({required this.days});
+class _TimeCounter extends StatelessWidget {
+  const _TimeCounter({required this.diff});
 
-  /// المتبقي (سالب = متأخرة)
-  final int days;
+  final TaskTimeDiff diff;
 
-  static String _unit(int n) {
-    if (n == 1) return 'يوم';
+  static Color colorOf(TaskTimeDiff d) => d.minutes <= 0
+      ? const Color(0xFFDC2626)
+      : d.days == 0
+          ? const Color(0xFFD97706)
+          : d.days <= 3
+              ? const Color(0xFFEA580C)
+              : const Color(0xFF0284C7);
+
+  static String _dayUnit(int n) {
     if (n == 2) return 'يومان';
-    if (n >= 3 && n <= 10) return 'أيام';
-    return 'يوم';
+    final r = n % 100;
+    return (r >= 3 && r <= 10) ? 'أيام' : 'يوم';
   }
 
   @override
   Widget build(BuildContext context) {
-    final overdue = days < 0;
-    final today = days == 0;
-    final color = overdue
-        ? const Color(0xFFDC2626)
-        : today
-            ? const Color(0xFFD97706)
-            : days <= 3
-                ? const Color(0xFFEA580C)
-                : const Color(0xFF0284C7);
-    final n = days.abs();
+    final color = colorOf(diff);
+    final days = diff.days;
+    // يوم فأكثر → عدد الأيام، وأقل من يوم → ساعات:دقائق
+    final value = days > 0 ? '$days' : diff.clock;
+    final caption = diff.minutes == 0
+        ? 'الآن'
+        : diff.isLate
+            ? (days > 0 ? '${_dayUnit(days)} تأخير' : 'متأخرة')
+            : (days > 0 ? _dayUnit(days) : 'متبقي');
 
     return Container(
       width: 54,
       height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: today
-          ? Center(
-              child: Text('اليوم',
-                  style: TextStyle(
-                      color: color, fontSize: 13, fontWeight: FontWeight.w800)),
-            )
-          : Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$n',
-                  style: TextStyle(
-                      color: color,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                      height: 1.05),
-                ),
-                Text(
-                  overdue ? 'متأخرة' : _unit(n),
-                  style: TextStyle(
-                      color: color, fontSize: 10, fontWeight: FontWeight.w700),
-                ),
-              ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                  color: color,
+                  fontSize: days > 0 ? 19 : 17,
+                  fontWeight: FontWeight.w900,
+                  height: 1.05),
             ),
+            Text(
+              caption,
+              style: TextStyle(
+                  color: color, fontSize: 10, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

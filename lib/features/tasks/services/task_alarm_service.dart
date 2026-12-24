@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show DartPluginRegistrant;
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -14,6 +14,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'package:my_smart_app/core/data/app_db.dart';
 import 'package:my_smart_app/features/tasks/data/task_models.dart';
+import 'package:my_smart_app/features/tasks/data/tasks_repository.dart';
 import 'package:my_smart_app/firebase_options.dart';
 import 'package:my_smart_app/core/l10n/l10n.dart';
 
@@ -36,10 +37,11 @@ typedef AlarmHealth = ({bool notifications, bool exact});
 ///  • يرن بصوت المنبّه (قناة alarm) ويتكرر الصوت حتى يتفاعل المستخدم
 ///  • يظهر بملء الشاشة فوق شاشة القفل
 ///  • زرّان: «تم الإنجاز» و «تأجيل» (مدة التأجيل قابلة للضبط)
-///  • تكرار: مرة واحدة / يومياً / أسبوعياً / شهرياً / سنوياً
-///      - اليومي والأسبوعي: تكرار من النظام نفسه
-///      - الشهري والسنوي: موعدان قادمان محسوبان بدقة
-///        (يحفظ يوم الشهر الأصلي: 31 → 28 فبراير → 31 مارس)
+///  • المهمة المتأخرة ترن كل يوم بنفس الساعة حتى تُنجز أو تُحذف
+///      - بمنبّه: بنفس ساعة منبّهها
+///      - بدون منبّه: الساعة [overdueTime] من اليوم التالي للموعد
+///  • المهمة المكررة (يومية/أسبوعية/شهرية/سنوية) ترن في موعدها،
+///    وعند الإنجاز ينتقل المنبّه للموعد القادم
 ///  • تذكير مسبق هادئ قبل المنبّه (15 د / 30 د / ساعة / يوم)
 ///  • تجربة المنبّه بضغطة زر
 ///  • فحص الصلاحيات (الإشعارات + المنبّه الدقيق)
@@ -85,6 +87,10 @@ class TaskAlarmService {
   /// خيارات التذكير المسبق (بالدقائق) — 0 = بدون
   static const List<int> remindOptions = [15, 30, 60, 1440];
 
+  /// ساعة رنين المهام المتأخرة التي ليس لها وقت منبّه (9:00 صباحاً)
+  /// اجعلها null حتى لا ترن إلا المهام التي لها منبّه
+  static const TimeOfDay? overdueTime = TimeOfDay(hour: 9, minute: 0);
+
   /// معرّف مهمة التجربة
   static const String testTaskId = '__test__';
 
@@ -128,12 +134,18 @@ class TaskAlarmService {
   static const int _range = 100000000;
   static const int _alarmBase = 300000000; // الموعد القادم
   static const int _snoozeBase = 400000000; // الغفوة
-  static const int _seriesBase = 500000000; // الموعد الذي يليه (شهري/سنوي)
+  static const int _seriesBase = 500000000; // إصدارات سابقة (للتنظيف فقط)
   static const int _reminderBase = 600000000; // التذكير المسبق
   static const int _testId = 700000000; // تجربة المنبّه
+  // أيام المتابعة بعد موعد بعيد: 800M ثم 900M ... حتى 1400M
+  static const int _followBase = 800000000;
+  static const int _maxFollowUps = 7;
 
   /// iOS يحتفظ بـ 64 إشعاراً مجدولاً فقط — نترك الباقي لإشعارات العقود
   static const int _iosBudget = 48;
+
+  /// Android يسمح بـ 500 منبّه لكل تطبيق — نترك الباقي لبقية الإشعارات
+  static const int _androidBudget = 400;
 
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -161,11 +173,25 @@ class TaskAlarmService {
   static int snoozeId(String taskId) => _snoozeBase + _hash(taskId);
   static int _seriesId(String taskId) => _seriesBase + _hash(taskId);
   static int _reminderId(String taskId) => _reminderBase + _hash(taskId);
+  static int _followId(String taskId, int i) =>
+      _followBase + i * _range + _hash(taskId);
+
+  /// كل معرّفات المهمة ما عدا الغفوة
+  static List<int> _scheduledIds(String taskId) => [
+        alarmId(taskId),
+        _seriesId(taskId),
+        _reminderId(taskId),
+        for (var i = 0; i < _maxFollowUps; i++) _followId(taskId, i),
+      ];
 
   static bool _inRange(int id, int base) => id >= base && id < base + _range;
 
-  /// إشعار يرن (منبّه / غفوة / موعد لاحق / تجربة)
+  static bool _isFollowId(int id) =>
+      id >= _followBase && id < _followBase + _maxFollowUps * _range;
+
+  /// إشعار يرن (منبّه / غفوة / يوم متابعة / تجربة)
   static bool _isRingingId(int id) =>
+      _isFollowId(id) ||
       _inRange(id, _alarmBase) ||
       _inRange(id, _snoozeBase) ||
       _inRange(id, _seriesBase) ||
@@ -173,6 +199,7 @@ class TaskAlarmService {
 
   /// إشعار مجدول تملكه المهام (للتنظيف عند المزامنة)
   static bool _isScheduledTaskId(int id) =>
+      _isFollowId(id) ||
       _inRange(id, _alarmBase) ||
       _inRange(id, _seriesBase) ||
       _inRange(id, _reminderBase);
@@ -480,6 +507,15 @@ class TaskAlarmService {
     }
   }
 
+  /// تُستدعى عند حفظ مهمة لها موعد: تطلب الصلاحيات فقط إذا كان شيء ناقصاً
+  static Future<void> ensureCanRing() async {
+    if (_isAndroid) {
+      final h = await checkHealth();
+      if (h.notifications && h.exact) return;
+    }
+    await ensurePermissions();
+  }
+
   /// فحص الصلاحيات دون طلبها — لعرض تنبيه إذا كان المنبّه قد لا يرن
   static Future<AlarmHealth> checkHealth() async {
     if (!_isAndroid) return (notifications: true, exact: true);
@@ -503,60 +539,44 @@ class TaskAlarmService {
 
   // ═══════════════════════════ حساب المواعيد ═══════════════════════════
 
-  /// مواعيد الرنين القادمة بالترتيب (فارغة = بدون منبّه أو مضى وغير مكرر)
-  static Iterable<DateTime> _occurrences(TaskItem t, DateTime now) sync* {
-    final at = t.alarmAt;
-    if (at == null || t.isDone) return;
-    if (!t.repeat.isRecurring) {
-      if (at.isAfter(now)) yield at;
-      return;
-    }
-    // مهمة مكررة لم تُنجز بعد → أول تكرار قادم بنفس الساعة
-    var n = at;
-    while (!n.isAfter(now)) {
-      n = t.repeat.advance(n, anchorDay: t.repeatDay);
-    }
-    while (true) {
-      yield n;
-      n = t.repeat.advance(n, anchorDay: t.repeatDay);
-    }
+  /// أول رنين للمهمة: وقت منبّهها، أو [overdueTime] في اليوم التالي للموعد
+  /// بعده يتكرر الرنين كل يوم بنفس الساعة حتى تُنجز المهمة أو تُحذف
+  static DateTime? firstRing(TaskItem t) {
+    if (t.isDone) return null;
+    if (t.alarmAt != null) return t.alarmAt;
+    final d = t.dueDate;
+    const time = overdueTime;
+    if (d == null || time == null) return null;
+    return DateTime(d.year, d.month, d.day + 1, time.hour, time.minute);
+  }
+
+  /// أول وقت بعد [now] بنفس ساعة ودقيقة [time]
+  static DateTime _nextSameTime(DateTime time, DateTime now) {
+    final today =
+        DateTime(now.year, now.month, now.day, time.hour, time.minute);
+    return today.isAfter(now)
+        ? today
+        : DateTime(now.year, now.month, now.day + 1, time.hour, time.minute);
   }
 
   /// موعد الرنين القادم (null = لا يوجد)
   static DateTime? nextFire(TaskItem t, [DateTime? now]) {
-    for (final d in _occurrences(t, now ?? DateTime.now())) {
-      return d;
-    }
-    return null;
-  }
-
-  /// موعد التذكير المسبق القادم (null = لا يوجد)
-  static DateTime? nextReminder(TaskItem t, [DateTime? now]) {
-    if (t.remindBefore <= 0) return null;
+    final first = firstRing(t);
+    if (first == null) return null;
     now ??= DateTime.now();
-    final before = Duration(minutes: t.remindBefore);
-    var tries = 0;
-    for (final o in _occurrences(t, now)) {
-      final r = o.subtract(before);
-      if (r.isAfter(now)) return r;
-      if (++tries >= 3) break;
-    }
-    return null;
+    return first.isAfter(now) ? first : _nextSameTime(first, now);
   }
 
-  /// كم موعداً نجدول مسبقاً لكل نوع تكرار
-  static int _depth(TaskRepeat r) => switch (r) {
-        TaskRepeat.monthly || TaskRepeat.yearly => 2,
-        _ => 1,
-      };
+  /// موعد التذكير المسبق (null = لا يوجد أو مضى)
+  static DateTime? nextReminder(TaskItem t, [DateTime? now]) {
+    final at = t.alarmAt;
+    if (at == null || t.isDone || t.remindBefore <= 0) return null;
+    final r = at.subtract(Duration(minutes: t.remindBefore));
+    return r.isAfter(now ?? DateTime.now()) ? r : null;
+  }
 
-  /// التكرار من النظام نفسه (لليومي والأسبوعي فقط — الشهري يُحسب يدوياً
-  /// لأن النظام يتخطى الأشهر التي لا تحوي يوم 31)
-  static DateTimeComponents? _match(TaskRepeat r) => switch (r) {
-        TaskRepeat.daily => DateTimeComponents.time,
-        TaskRepeat.weekly => DateTimeComponents.dayOfWeekAndTime,
-        _ => null,
-      };
+  /// أيام المتابعة المجدولة مسبقاً بعد موعد بعيد
+  static int get _defaultFollowUps => _isIOS ? 2 : _maxFollowUps;
 
   // ═══════════════════════════ النصوص ═══════════════════════════
 
@@ -585,17 +605,19 @@ class TaskAlarmService {
   /// نص التذكير المسبق: «قبل 15 دقيقة / قبل ساعة / قبل يوم»
   static String remindLabel(int m) => m <= 0 ? 'بدون' : 'قبل ${durationLabel(m)}';
 
-  static String _body(TaskItem t) {
+  static String _body(TaskItem t, {bool overdue = false}) {
     final parts = <String>[
       if (t.details.isNotEmpty) t.details,
       if ((t.propertyName ?? '').isNotEmpty) '🏢 ${t.propertyName}',
     ];
-    return parts.isEmpty ? 'حان موعد المهمة' : parts.join(' • ');
+    if (parts.isNotEmpty) return parts.join(' • ');
+    return overdue ? 'مهمة متأخرة لم تُنجز بعد' : 'حان موعد المهمة';
   }
 
-  /// السطر الصغير في الإشعار: «أولوية عالية • يومياً»
-  static String? _subText(TaskItem t) {
+  /// السطر الصغير في الإشعار: «متأخرة • أولوية عالية • يومياً»
+  static String? _subText(TaskItem t, {bool overdue = false}) {
     final parts = <String>[
+      if (overdue) 'متأخرة',
       if (t.priority == TaskPriority.high) 'أولوية ${t.priority.label}',
       if (t.repeat.isRecurring) t.repeat.adverb,
     ];
@@ -611,7 +633,24 @@ class TaskAlarmService {
         'property': t.propertyName ?? '',
         'priority': t.priority.name,
         'repeat': t.repeat.name,
+        // موعد المهمة: لعرض مدة التأخير وإعادة الجدولة بدون إنترنت
+        'deadline': t.deadline?.toIso8601String(),
+        'ringAt': firstRing(t)?.toIso8601String(),
+        'repeatDay': t.repeatDay,
+        // صاحب المهمة: لتسجيل الإنجاز والتطبيق مسجّل الخروج
+        'owner': t.ownerId.isNotEmpty ? t.ownerId : TasksRepository.uid,
       };
+
+  static DateTime? _dateOf(Map<String, dynamic> data, String key) =>
+      DateTime.tryParse((data[key] ?? '').toString());
+
+  /// موعد المهمة من بيانات المنبّه (null = تجربة أو منبّه قديم)
+  static DateTime? deadlineOf(Map<String, dynamic> data) =>
+      _dateOf(data, 'deadline');
+
+  /// ساعة الرنين اليومي من بيانات المنبّه
+  static DateTime? ringTimeOf(Map<String, dynamic> data) =>
+      _dateOf(data, 'ringAt');
 
   static Map<String, dynamic>? _decode(String? payload) {
     if (payload == null || payload.isEmpty) return null;
@@ -656,60 +695,73 @@ class TaskAlarmService {
     );
   }
 
+  static Future<Set<int>> _pendingIds() async =>
+      {for (final p in await _plugin.pendingNotificationRequests()) p.id};
+
   /// يجدول منبّه المهمة وما يتبعه — يرجع عدد الإشعارات المجدولة
   /// (يُستدعى من داخل القفل فقط)
+  ///
+  /// تكرار النظام اليومي يتجاهل تاريخ البداية ويرن من أقرب يوم، لذلك:
+  ///  • إذا كان الرنين القادم خلال يوم → تكرار يومي من النظام بلا نهاية
+  ///  • إذا كان أبعد → رنين في موعده + أيام متابعة محددة بعده،
+  ///    ويتحول إلى تكرار يومي عند أول تفاعل أو فتح للتطبيق
   static Future<int> _scheduleTask(
     TaskItem t, {
     required bool exact,
     int budget = 1 << 30,
+    int? followUps,
+    Set<int>? pending,
     bool resetSnooze = false,
   }) async {
-    if (resetSnooze) await _plugin.cancel(snoozeId(t.id));
+    if (resetSnooze) {
+      await _cancelScheduled(t.id);
+      await _plugin.cancel(snoozeId(t.id));
+    }
     final now = DateTime.now();
-    final occ = _occurrences(t, now).take(_depth(t.repeat)).toList();
-    if (occ.isEmpty || budget <= 0) {
+    final next = nextFire(t, now);
+    if (next == null || budget <= 0) {
       await _cancelScheduled(t.id);
       return 0;
     }
 
-    final body = _body(t);
-    final title = '⏰ ${t.title}';
-    final details = _alarmDetails(subText: _subText(t), bigText: body);
-    final payload = jsonEncode(_payloadMap(t, body));
-    var used = 0;
-
-    // 1) الموعد القادم
-    await _zoned(
-      id: alarmId(t.id),
-      title: title,
-      body: body,
-      at: occ.first,
-      details: details,
-      payload: payload,
-      exact: exact,
-      match: _match(t.repeat),
-    );
-    used++;
-
-    // 2) الموعد الذي يليه (شهري/سنوي) — احتياط إن لم يُفتح التطبيق
-    if (occ.length > 1 && used < budget) {
+    final used = <int>{};
+    Future<void> ring(int id, DateTime at,
+        {required bool overdue, bool daily = false}) async {
+      final body = _body(t, overdue: overdue);
       await _zoned(
-        id: _seriesId(t.id),
-        title: title,
+        id: id,
+        title: '⏰ ${t.title}',
         body: body,
-        at: occ[1],
-        details: details,
-        payload: payload,
+        at: at,
+        details:
+            _alarmDetails(subText: _subText(t, overdue: overdue), bigText: body),
+        payload: jsonEncode(_payloadMap(t, body)),
         exact: exact,
+        match: daily ? DateTimeComponents.time : null,
       );
-      used++;
-    } else {
-      await _plugin.cancel(_seriesId(t.id));
+      used.add(id);
+    }
+
+    bool isLate(DateTime at) => at.isAfter(t.deadline ?? at);
+
+    // 1) الرنين القادم
+    final daily = next == _nextSameTime(next, now);
+    await ring(alarmId(t.id), next, overdue: isLate(next), daily: daily);
+
+    // 2) أيام المتابعة إذا كان الموعد بعيداً
+    if (!daily) {
+      final n = followUps ?? _defaultFollowUps;
+      for (var i = 0; i < n && used.length < budget; i++) {
+        final at = DateTime(
+            next.year, next.month, next.day + i + 1, next.hour, next.minute);
+        await ring(_followId(t.id, i), at, overdue: true);
+      }
     }
 
     // 3) التذكير المسبق
     final remindAt = nextReminder(t, now);
-    if (remindAt != null && used < budget) {
+    if (remindAt != null && used.length < budget) {
+      final body = _body(t);
       await _zoned(
         id: _reminderId(t.id),
         title: '🔔 ${t.title}',
@@ -719,19 +771,23 @@ class TaskAlarmService {
         payload: jsonEncode({..._payloadMap(t, body), 'type': _typeReminder}),
         exact: exact,
         alarmClock: false,
-        match: _match(t.repeat),
       );
-      used++;
-    } else {
-      await _plugin.cancel(_reminderId(t.id));
+      used.add(_reminderId(t.id));
     }
-    return used;
+
+    // 4) إلغاء ما لم يعد مطلوباً — المجدول فقط، لأن cancel يوقف
+    //    أيضاً الإشعار الذي يرن الآن
+    final waiting = pending ?? await _pendingIds();
+    for (final id in _scheduledIds(t.id)) {
+      if (!used.contains(id) && waiting.contains(id)) await _plugin.cancel(id);
+    }
+    return used.length;
   }
 
   static Future<void> _cancelScheduled(String taskId) async {
-    await _plugin.cancel(alarmId(taskId));
-    await _plugin.cancel(_seriesId(taskId));
-    await _plugin.cancel(_reminderId(taskId));
+    for (final id in _scheduledIds(taskId)) {
+      await _plugin.cancel(id);
+    }
   }
 
   /// جدولة منبّه مهمة (أو إلغاؤه إن لم يعد له موعد)
@@ -779,26 +835,34 @@ class TaskAlarmService {
         ]..sort((a, b) => a.$2.compareTo(b.$2));
 
         var budget = _isIOS ? _iosBudget : 1 << 30;
+        final pending = await _pendingIds();
+        // مهام كثيرة → أيام متابعة أقل لكل مهمة حتى لا نتجاوز حد النظام
+        final share = active.isEmpty
+            ? 0
+            : (_isIOS ? _iosBudget : _androidBudget) ~/ active.length;
+        final followUps = (share - 2).clamp(0, _defaultFollowUps);
         final keep = <int>{};
         for (final (t, _) in active) {
           if (budget <= 0) {
             await _cancelScheduled(t.id);
             continue;
           }
-          budget -= await _scheduleTask(t, exact: exact, budget: budget);
+          budget -= await _scheduleTask(t,
+              exact: exact,
+              budget: budget,
+              followUps: followUps,
+              pending: pending);
           keep
-            ..add(alarmId(t.id))
-            ..add(_seriesId(t.id))
-            ..add(_reminderId(t.id))
+            ..addAll(_scheduledIds(t.id))
             ..add(snoozeId(t.id));
         }
 
         // تنظيف: منبّهات مهام محذوفة / منجزة / غفوات قديمة
-        final pending = await _plugin.pendingNotificationRequests();
-        for (final p in pending) {
-          final stale = (_isScheduledTaskId(p.id) || _inRange(p.id, _snoozeBase)) &&
-              !keep.contains(p.id);
-          if (stale) await _plugin.cancel(p.id);
+        for (final id in pending) {
+          final stale = (_isScheduledTaskId(id) || _inRange(id, _snoozeBase)) &&
+              !keep.contains(id) &&
+              id != snoozeId(testTaskId);
+          if (stale) await _plugin.cancel(id);
         }
       } catch (e) {
         debugPrint('خطأ مزامنة منبّهات المهام: $e');
@@ -928,17 +992,15 @@ class TaskAlarmService {
 
     if (r.actionId == actionSnooze) {
       await loadSettings();
+      // إيقاف كل رنين المهمة مع إبقاء الرنين اليومي مجدولاً
+      await stopRinging({...data, '_nid': r.id});
       await snooze(data, _snooze);
-      // زر الإشعار قد يلغي التكرار اليومي/الأسبوعي مع الإشعار → نعيده
-      if (!isTest(data) && data['repeat'] != TaskRepeat.none.name) {
-        await _rescheduleFromDb(taskId);
-      }
     } else if (r.actionId == actionDone) {
       if (isTest(data)) {
         await _plugin.cancel(_testId);
         await _plugin.cancel(snoozeId(testTaskId));
       } else {
-        await _markDone(taskId);
+        await _markDone(data);
       }
     } else if (!background) {
       // الضغط على المنبّه نفسه → نافذة المنبّه (تأجيل / تم)
@@ -973,17 +1035,6 @@ class TaskAlarmService {
     }
   }
 
-  /// كتابة Firestore بمهلة — بدون إنترنت تُحفظ محلياً وتُرفع لاحقاً
-  static Future<void> _write(Future<void> f, String label) async {
-    try {
-      await f.timeout(const Duration(seconds: 8));
-    } on TimeoutException {
-      // محفوظة في الذاكرة المحلية لـ Firestore وستُرفع عند الاتصال
-    } catch (e) {
-      debugPrint('$label: $e');
-    }
-  }
-
   /// قراءة المهمة وإعادة جدولة منبّهها
   static Future<void> _rescheduleFromDb(String taskId) async {
     try {
@@ -996,37 +1047,12 @@ class TaskAlarmService {
     }
   }
 
-  /// زر «تم الإنجاز» في الإشعار:
-  /// المكررة تنتقل للموعد القادم، وغيرها تذهب إلى «المنجزة»
-  static Future<void> _markDone(String taskId) async {
+  /// زر «تم الإنجاز» في الإشعار — نفس مسار نافذة المنبّه
+  static Future<void> _markDone(Map<String, dynamic> data) async {
     try {
-      await _plugin.cancel(snoozeId(taskId));
+      await _plugin.cancel(snoozeId((data['id'] ?? '').toString()));
       await _ensureFirebase();
-      final col = AppDb.instance.collection('tasks');
-      final ref = col.doc(taskId);
-      final doc = await ref.get();
-      if (!doc.exists) {
-        await cancel(taskId);
-        return;
-      }
-      final t = TaskItem.fromDoc(doc);
-      if (t.isRecurring) {
-        await schedule(t.nextOccurrence());
-        final userId = (doc.data()?['userId'] ?? '').toString();
-        await _write(
-          (AppDb.instance.batch()
-                ..set(col.doc(), t.doneRecordMap(userId))
-                ..update(ref, t.nextOccurrenceUpdate()))
-              .commit(),
-          'خطأ نقل المهمة المكررة',
-        );
-      } else {
-        await cancel(taskId);
-        await _write(
-          ref.update({'isDone': true, 'doneAt': FieldValue.serverTimestamp()}),
-          'خطأ إنهاء المهمة',
-        );
-      }
+      await TasksRepository.completeFromAlarm(data);
     } catch (e) {
       debugPrint('خطأ إنهاء المهمة: $e');
     }
@@ -1061,6 +1087,7 @@ class TaskAlarmService {
   /// يبدأ مراقبة المنبّهات الرانّة — يُستدعى مرة واحدة بعد runApp
   static void startWatcher() {
     if (kIsWeb || _watcher != null) return;
+    _listenToAuth();
     _watcher = _AlarmWatcher();
     WidgetsBinding.instance.addObserver(_watcher!);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1069,6 +1096,22 @@ class TaskAlarmService {
       checkRinging();
     });
     _startTicker();
+  }
+
+  static bool _authListening = false;
+
+  /// عند تسجيل الدخول: تطبيق ما أُنجز من المنبّه ثم مزامنة المنبّهات
+  static void _listenToAuth() {
+    if (_authListening) return;
+    _authListening = true;
+    try {
+      FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (user != null) TasksRepository.syncAlarms();
+      });
+    } catch (e) {
+      _authListening = false;
+      debugPrint('خطأ متابعة تسجيل الدخول: $e');
+    }
   }
 
   static void _startTicker() {
@@ -1101,26 +1144,59 @@ class TaskAlarmService {
     }
   }
 
-  /// إيقاف الرنين (إزالة الإشعار المعروض)
-  /// يرجع true إذا كان منبّهاً مكرراً ويحتاج إعادة جدولة
+  /// إيقاف الرنين الآن مع إبقاء الرنين اليومي حتى تُنجز المهمة أو تُحذف
+  /// يرجع true إذا كان منبّه مهمة ويُستحسن بعده مزامنة المنبّهات
   static Future<bool> stopRinging(Map<String, dynamic> data) async {
     final taskId = (data['id'] ?? '').toString();
     if (kIsWeb || taskId.isEmpty) return false;
     try {
-      await _plugin.cancel(snoozeId(taskId));
-      final nid = data['_nid'];
-      if (nid is int) {
-        await _plugin.cancel(nid);
-        final scheduled =
-            _inRange(nid, _alarmBase) || _inRange(nid, _seriesBase);
-        return scheduled &&
-            !isTest(data) &&
-            data['repeat'] != TaskRepeat.none.name;
+      if (isTest(data)) {
+        await _plugin.cancel(_testId);
+        await _plugin.cancel(snoozeId(taskId));
+        return false;
       }
+      // قد يكون لنفس المهمة أكثر من إشعار معروض (أيام لم يُفتح فيها الجوال)
+      await cancel(taskId);
+      await _rearm(data);
+      return true;
     } catch (e) {
       debugPrint('خطأ إيقاف المنبّه: $e');
     }
     return false;
+  }
+
+  /// إعادة الرنين اليومي من بيانات الإشعار نفسه (لا يحتاج إنترنت)
+  static Future<void> _rearm(Map<String, dynamic> data) async {
+    final t = taskFromPayload(data);
+    if (t == null) {
+      // منبّه مجدول من إصدار سابق
+      await _rescheduleFromDb((data['id'] ?? '').toString());
+      return;
+    }
+    await schedule(t);
+  }
+
+  /// المهمة كما هي في بيانات المنبّه (null = منبّه من إصدار سابق)
+  static TaskItem? taskFromPayload(Map<String, dynamic> data) {
+    final ringAt = ringTimeOf(data);
+    if (ringAt == null) return null;
+    final deadline = deadlineOf(data);
+    // الموعد يسبق الرنين → مهمة بدون منبّه (ترن في overdueTime)
+    final noAlarm = deadline != null && deadline.isBefore(ringAt);
+    return TaskItem(
+      id: (data['id'] ?? '').toString(),
+      title: (data['title'] ?? '').toString(),
+      details: (data['details'] ?? '').toString(),
+      propertyName: (data['property'] ?? '').toString(),
+      priority: TaskPriority.of(data['priority'] as String?),
+      repeat: TaskRepeat.of(data['repeat'] as String?),
+      repeatDay: (data['repeatDay'] as num?)?.toInt(),
+      ownerId: (data['owner'] ?? '').toString(),
+      dueDate: noAlarm
+          ? DateTime(deadline.year, deadline.month, deadline.day - 1)
+          : DateTime(ringAt.year, ringAt.month, ringAt.day),
+      alarmAt: noAlarm ? null : ringAt,
+    );
   }
 
   /// تأجيل المنبّه [minutes] دقيقة
@@ -1157,6 +1233,7 @@ class _AlarmWatcher with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       TaskAlarmService.checkRinging();
       TaskAlarmService._startTicker();
+      TasksRepository.flushPendingDone();
     } else if (state == AppLifecycleState.paused) {
       TaskAlarmService._stopTicker();
     }

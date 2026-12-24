@@ -14,7 +14,7 @@ import 'package:my_smart_app/core/l10n/l10n.dart';
 ///  نافذة المنبّه — تظهر عند رنين منبّه مهمة
 ///  «تم الإنجاز» → المكررة تنتقل للموعد القادم، وغيرها إلى «المنجزة»
 ///  «تأجيل»      → يرن مرة أخرى بعد المدة المختارة
-///  «إيقاف»      → يوقف الرنين وتبقى المهمة مفتوحة
+///  «إيقاف»      → يوقف الرنين الآن، ويرن يومياً بنفس الساعة حتى تُنجز
 /// ═════════════════════════════════════════════════════════════
 class TaskAlarmPage extends StatefulWidget {
   const TaskAlarmPage({super.key, required this.data});
@@ -45,13 +45,20 @@ class _TaskAlarmPageState extends State<TaskAlarmPage>
   Map<String, dynamic> get _d => widget.data;
   String _s(String k) => (_d[k] ?? '').toString();
 
-  String get _taskId => _s('id');
   String get _title => _s('title');
   bool get _isTest => TaskAlarmService.isTest(_d);
   TaskRepeat get _repeat => TaskRepeat.of(_d['repeat'] as String?);
   TaskPriority get _priority => TaskPriority.of(_d['priority'] as String?);
   int get _snoozes => (_d['snoozes'] as num?)?.toInt() ?? 0;
   String get _property => _s('property');
+
+  /// مدة التأخير — null إذا لم يفت الموعد
+  TaskTimeDiff? get _late {
+    final d = TaskAlarmService.deadlineOf(_d);
+    if (d == null) return null;
+    final diff = TaskTimeDiff.between(_now, d);
+    return diff.isLate ? diff : null;
+  }
 
   /// التفاصيل — المنبّهات القديمة لا تحوي 'details' فنعرض body
   String get _details =>
@@ -72,13 +79,13 @@ class _TaskAlarmPageState extends State<TaskAlarmPage>
     super.dispose();
   }
 
-  Future<void> _finish(String message, {bool ok = true}) async {
+  Future<void> _finish(String message, {bool ok = true, int hold = 1200}) async {
     if (!mounted) return;
     setState(() {
       _doneMessage = message;
       _doneOk = ok;
     });
-    await Future.delayed(Duration(milliseconds: ok ? 1200 : 2200));
+    await Future.delayed(Duration(milliseconds: ok ? hold : 4000));
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -86,22 +93,39 @@ class _TaskAlarmPageState extends State<TaskAlarmPage>
     if (_busy) return;
     HapticFeedback.mediumImpact();
     setState(() => _busy = true);
-    final needResync = await TaskAlarmService.stopRinging(_d);
+    await TaskAlarmService.stopRinging(_d);
     if (_isTest) {
       await _finish('تمت التجربة بنجاح ✓\nهكذا سيرن منبّه مهامك');
       return;
     }
     // المكررة → الموعد القادم، وغيرها → «المنجزة»
-    final after = await TasksRepository.completeById(_taskId);
-    if (after == null) {
-      // المهمة محذوفة أو تعذر الوصول إليها
-      if (needResync) TasksRepository.syncAlarms();
-      await _finish('تعذر العثور على المهمة\nتم إيقاف المنبّه', ok: false);
+    final AlarmDoneResult result;
+    try {
+      result = await TasksRepository.completeFromAlarm(_d);
+    } catch (e) {
+      debugPrint('خطأ الإنجاز من المنبّه: $e');
+      await _finish('لم يُسجَّل الإنجاز، حاول مرة أخرى\nالمهمة ما زالت مفتوحة',
+          ok: false);
       return;
     }
-    await _finish(!after.isDone && after.dueDate != null
-        ? 'أحسنت ✓\nالموعد القادم: ${Fmt.date(after.dueDate!)}'
-        : 'تم نقل المهمة إلى «المنجزة» ✓');
+    if (result.missing) {
+      await _finish('هذه المهمة محذوفة\nتم إلغاء منبّهها نهائياً', ok: false);
+      return;
+    }
+    final after = result.task;
+    final next = after != null && !after.isDone && after.dueDate != null
+        ? '\nالموعد القادم: ${Fmt.date(after.dueDate!)}'
+        : '';
+    if (result.queued) {
+      await _finish(
+        'تم الإنجاز ✓$next\n${TasksRepository.uid.isEmpty ? 'تتحدث قائمة المهام عند تسجيل الدخول' : 'تتحدث قائمة المهام عند عودة الاتصال'}',
+        hold: 2500,
+      );
+      return;
+    }
+    await _finish(next.isEmpty
+        ? 'تم نقل المهمة إلى «المنجزة» ✓'
+        : 'أحسنت ✓$next');
   }
 
   Future<void> _snooze(int minutes) async {
@@ -122,10 +146,11 @@ class _TaskAlarmPageState extends State<TaskAlarmPage>
     setState(() => _busy = true);
     final needResync = await TaskAlarmService.stopRinging(_d);
     if (needResync) TasksRepository.syncAlarms();
+    final ringAt = TaskAlarmService.ringTimeOf(_d);
     await _finish(
-      _repeat.isRecurring
-          ? 'تم إيقاف المنبّه\nسيرن ${_repeat.adverb} في موعده'
-          : 'تم إيقاف المنبّه\nالمهمة ما زالت مفتوحة',
+      _isTest || ringAt == null
+          ? 'تم إيقاف المنبّه'
+          : 'تم إيقاف المنبّه\nسيرن يومياً الساعة ${Fmt.time(ringAt)} حتى تُنجز المهمة أو تُحذف',
     );
   }
 
@@ -260,6 +285,17 @@ class _TaskAlarmPageState extends State<TaskAlarmPage>
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 1.5),
+              ),
+            ],
+            if (_late case final lateBy?) ...[
+              const SizedBox(height: 10),
+              Text(
+                lateBy.label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Color(0xFFFCA5A5),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900),
               ),
             ],
             const SizedBox(height: 12),

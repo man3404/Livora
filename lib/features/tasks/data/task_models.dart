@@ -64,6 +64,50 @@ enum TaskRepeat {
   }
 }
 
+/// فارق الوقت بين الآن وموعد المهمة بالأيام والساعات والدقائق
+class TaskTimeDiff {
+  const TaskTimeDiff._(this.minutes);
+
+  /// الفارق بالدقائق: موجب = متبقٍ، سالب = متأخرة
+  final int minutes;
+
+  /// الثواني تُهمل حتى يطابق الفارق ما تعرضه الساعة
+  factory TaskTimeDiff.between(DateTime now, DateTime deadline) {
+    final n = DateTime(now.year, now.month, now.day, now.hour, now.minute);
+    return TaskTimeDiff._(deadline.difference(n).inMinutes);
+  }
+
+  bool get isLate => minutes < 0;
+  int get _abs => minutes.abs();
+  int get days => _abs ~/ 1440;
+  int get hours => (_abs % 1440) ~/ 60;
+  int get mins => _abs % 60;
+
+  /// «5:07» — للمدد الأقل من يوم
+  String get clock => '$hours:${mins.toString().padLeft(2, '0')}';
+
+  static String _count(int n, String one, String two, String few) {
+    if (n == 1) return one;
+    if (n == 2) return two;
+    final r = n % 100;
+    return (r >= 3 && r <= 10) ? '$n $few' : '$n $one';
+  }
+
+  /// «يومين و 3 ساعات و 15 دقيقة»
+  String get text => [
+        if (days > 0) _count(days, 'يوم', 'يومين', 'أيام'),
+        if (hours > 0) _count(hours, 'ساعة', 'ساعتين', 'ساعات'),
+        if (mins > 0) _count(mins, 'دقيقة', 'دقيقتين', 'دقائق'),
+      ].join(' و ');
+
+  /// «باقي ساعتين و 5 دقائق» / «متأخرة منذ يوم و 3 ساعات»
+  String get label => minutes == 0
+      ? 'حان الموعد الآن'
+      : isLate
+          ? 'متأخرة منذ $text'
+          : 'باقي $text';
+}
+
 /// مهمة — مجموعة Firestore: tasks
 class TaskItem {
   const TaskItem({
@@ -84,6 +128,7 @@ class TaskItem {
     this.lastDoneAt,
     this.parentId,
     this.remindBefore = 0,
+    this.ownerId = '',
   });
 
   final String id;
@@ -117,15 +162,40 @@ class TaskItem {
   /// تذكير مسبق قبل المنبّه بالدقائق — 0 = بدون
   final int remindBefore;
 
+  /// صاحب المهمة (userId) — فارغ للمهام التي لم تُقرأ من Firestore
+  final String ownerId;
+
   bool get hasAlarm => alarmAt != null;
   bool get isRecurring => repeat.isRecurring && dueDate != null;
 
   /// عدد الأيام المتبقية (سالب = متأخرة) — null بدون موعد
   int? get daysLeft => dueDate == null ? null : ContractDates.daysUntil(dueDate!);
 
-  bool get isOverdue => !isDone && (daysLeft ?? 0) < 0;
+  /// لحظة الاستحقاق: وقت المنبّه إن وُجد، وإلا نهاية يوم الموعد
+  DateTime? get deadline {
+    final a = alarmAt;
+    if (a != null) return a;
+    final d = dueDate;
+    return d == null ? null : DateTime(d.year, d.month, d.day + 1);
+  }
+
+  /// الفارق حتى الموعد (أو منذ فواته) — null بدون موعد
+  TaskTimeDiff? timeDiff([DateTime? now]) {
+    final d = deadline;
+    return d == null ? null : TaskTimeDiff.between(now ?? DateTime.now(), d);
+  }
+
+  /// متأخرة بالدقيقة: من لحظة فوات الموعد، وليس من اليوم التالي
+  bool get isOverdue {
+    final d = deadline;
+    return !isDone && d != null && !DateTime.now().isBefore(d);
+  }
+
   bool get isToday => !isDone && daysLeft == 0;
   bool get isUpcoming => !isDone && (daysLeft ?? 0) > 0;
+
+  static Object _stamp(DateTime? at) =>
+      at == null ? FieldValue.serverTimestamp() : Timestamp.fromDate(at);
 
   static DateTime? _date(dynamic v) => v is Timestamp ? v.toDate() : null;
 
@@ -150,6 +220,7 @@ class TaskItem {
       lastDoneAt: _date(d['lastDoneAt']),
       parentId: d['parentId'] as String?,
       remindBefore: (d['remindBefore'] as num?)?.toInt() ?? 0,
+      ownerId: (d['userId'] ?? '').toString(),
     );
   }
 
@@ -179,6 +250,7 @@ class TaskItem {
         lastDoneAt: lastDoneAt ?? this.lastDoneAt,
         parentId: parentId,
         remindBefore: remindBefore,
+        ownerId: ownerId,
       );
 
   /// نسخة بمعرّف (وحالة إنجاز) جديدة — لجدولة المنبّه
@@ -187,8 +259,11 @@ class TaskItem {
 
   /// المهمة بعد إنجاز مرة واحدة من المهمة المكررة:
   /// تنتقل لأول موعد بعد اليوم، والمنبّه يتبعها بنفس الساعة
-  TaskItem nextOccurrence() {
-    final today = ContractDates.today;
+  /// [doneAt] وقت الإنجاز الفعلي إذا سُجّل قبل الآن
+  TaskItem nextOccurrence({DateTime? doneAt}) {
+    final today = doneAt == null
+        ? ContractDates.today
+        : DateTime(doneAt.year, doneAt.month, doneAt.day);
     final due = dueDate ?? today;
     var next = repeat.advance(due, anchorDay: repeatDay);
     while (!next.isAfter(today)) {
@@ -202,31 +277,31 @@ class TaskItem {
           ? null
           : DateTime(next.year, next.month, next.day, a.hour, a.minute),
       completedCount: completedCount + 1,
-      lastDoneAt: DateTime.now(),
+      lastDoneAt: doneAt ?? DateTime.now(),
     );
   }
 
   /// حقول Firestore لنقل المهمة المكررة لموعدها القادم
-  Map<String, dynamic> nextOccurrenceUpdate() {
-    final n = nextOccurrence();
+  Map<String, dynamic> nextOccurrenceUpdate({DateTime? doneAt}) {
+    final n = nextOccurrence(doneAt: doneAt);
     return {
       'isDone': false,
       'doneAt': null,
       'dueDate': Timestamp.fromDate(n.dueDate!),
       'alarmAt': n.alarmAt == null ? null : Timestamp.fromDate(n.alarmAt!),
       'completedCount': FieldValue.increment(1),
-      'lastDoneAt': FieldValue.serverTimestamp(),
+      'lastDoneAt': _stamp(doneAt),
     };
   }
 
   /// سجل «منجزة» لمرة واحدة من المهمة المكررة (بتاريخ هذه المرة)
-  Map<String, dynamic> doneRecordMap(String userId) => {
+  Map<String, dynamic> doneRecordMap(String userId, {DateTime? doneAt}) => {
         'title': title,
         'details': details,
         'dueDate': dueDate == null ? null : Timestamp.fromDate(dueDate!),
         'priority': priority.name,
         'isDone': true,
-        'doneAt': FieldValue.serverTimestamp(),
+        'doneAt': _stamp(doneAt),
         'createdAt': FieldValue.serverTimestamp(),
         'propertyId': propertyId,
         'propertyName': propertyName,
@@ -253,12 +328,13 @@ class TaskItem {
 
   /// ترتيب العرض: المتأخرة ثم الأقرب موعداً ثم الأعلى أولوية
   static int compareOpen(TaskItem a, TaskItem b) {
-    if (a.dueDate != null && b.dueDate != null) {
-      final c = a.dueDate!.compareTo(b.dueDate!);
+    final da = a.deadline, db = b.deadline;
+    if (da != null && db != null) {
+      final c = da.compareTo(db);
       if (c != 0) return c;
-    } else if (a.dueDate != null) {
+    } else if (da != null) {
       return -1;
-    } else if (b.dueDate != null) {
+    } else if (db != null) {
       return 1;
     }
     final p = b.priority.index.compareTo(a.priority.index);

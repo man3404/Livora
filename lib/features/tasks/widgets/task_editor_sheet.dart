@@ -66,6 +66,14 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
     return DateTime(d.year, d.month, d.day, t.hour, t.minute);
   }
 
+  /// ساعة الرنين اليومي إذا تأخرت المهمة
+  DateTime? get _overdueRing {
+    final t = _alarmTime ?? TaskAlarmService.overdueTime;
+    final d = _due;
+    if (t == null || d == null) return null;
+    return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+  }
+
   bool get _isEdit => widget.task != null;
 
   @override
@@ -419,6 +427,10 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
       lastDoneAt: widget.task?.lastDoneAt,
       remindBefore: alarmAt == null ? 0 : _remind,
     );
+    // المهمة المتأخرة ترن حتى بدون منبّه، فنتأكد من الصلاحيات عند الحفظ
+    if (TaskAlarmService.firstRing(t) != null) {
+      await TaskAlarmService.ensureCanRing();
+    }
     try {
       if (_isEdit) {
         await TasksRepository.updateTask(t);
@@ -629,12 +641,23 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
                             ),
                           ],
                         ),
+                        if (_overdueRing != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'إذا تأخرت المهمة يرن الجوال كل يوم الساعة ${Fmt.time(_overdueRing!)} حتى تنجزها أو تحذفها.',
+                            style: const TextStyle(
+                                color: FormColors.red,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                height: 1.5),
+                          ),
+                        ],
                         if (_alarmTime != null) ...[
                           const SizedBox(height: 8),
                           Text(
                             _repeat == TaskRepeat.none
                                 ? 'سيرن الجوال بصوت المنبّه ${Fmt.dueLabel(_alarmAt!)} الساعة ${Fmt.time(_alarmAt!)} حتى تضغط «تم الإنجاز» أو «تأجيل».'
-                                : 'سيرن الجوال ${_repeat.adverb} الساعة ${Fmt.time(_alarmAt!)} مع موعد المهمة.',
+                                : 'سيرن الجوال الساعة ${Fmt.time(_alarmAt!)} في موعد المهمة، وبعد إنجازها ينتقل المنبّه للموعد القادم.',
                             style: const TextStyle(
                                 color: AppColors.textDark,
                                 fontSize: 13,
